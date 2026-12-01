@@ -1,0 +1,55 @@
+SISTEM PRE-F 2026 - Inventori Hutan Sebelum Tebangan
+=====================================================
+
+Pengganti program DOS "Sistem Inventori Hutan Sebelum Tebangan (Pre-F)"
+Edisi 3.00 (1995): PREF1-PREF5, CEKBAR, CEKDAT, CEKGK, CEKSPC dan SELDAT.
+
+CARA GUNA
+1. Salin keseluruhan folder PRE-F ke komputer (cth. C:\PRE-F atau Documents).
+2. Dwi-klik "Buka PRE-F.cmd"  (dibuka dalam tetingkap Microsoft Edge).
+3. Pilihan: dwi-klik "Cipta Pintasan Desktop.cmd" sekali untuk ikon di Desktop.
+4. Baca menu "Panduan Pengguna" dalam sistem.
+
+TELEFON / TABLET
+- Susun atur menyesuaikan saiz skrin: menu dibuka dengan butang ☰, dan
+  setiap pokok dimasukkan sebagai kad di telefon.
+- Telefon tidak boleh membuka fail dari folder; sistem perlu diletakkan di
+  alamat web (cth. GitHub Pages / pelayan pejabat) dan dibuka melalui pautan.
+- Selepas dibuka sekali melalui alamat web, pilih "Tambah ke skrin utama"
+  dalam Chrome. Sistem boleh digunakan tanpa internet selepas itu.
+- Data di telefon disimpan dalam telefon itu sahaja (tidak dihantar ke
+  mana-mana). Gunakan Simpan Fail / Buka fail projek untuk memindahkan data.
+
+KEPERLUAN
+- Windows 10 / 11 dengan Microsoft Edge (sedia ada dalam Windows 11).
+  Jika Edge tiada, Google Chrome digunakan; jika kedua-duanya tiada,
+  sistem dibuka dengan pelayar lalai (tab biasa).
+- Data disimpan berasingan bagi setiap pelayar. Untuk berpindah pelayar,
+  Simpan Fail (.prefjson) dahulu, kemudian Buka fail projek dalam pelayar baharu.
+- Tiada pemasangan, tiada internet diperlukan.
+
+SIMPANAN DATA
+- Data disimpan automatik dalam storan pelayar pada peranti ini.
+- Tekan Ctrl+S (Simpan Fail) untuk menyimpan salinan .prefjson ke cakera/USB.
+- Menu Import / Eksport > "Sandaran SEMUA projek" untuk sandaran penuh.
+- Jika data pelayar dipadam (Clear browsing data), data hanya boleh dipulihkan
+  daripada fail .prefjson - simpan sandaran secara berkala.
+
+FAIL
+  index.html              Aplikasi
+  js\engine.js            Enjin pengiraan Jadual 1-12 & SMS
+  js\laporan.js           Penjana laporan
+  js\app.js               Antara muka
+  js\data_spesies.js      Senarai 440 spesies (daripada FPRF02/FPRF04 asal)
+  js\data_hsk.js          Senarai Hutan Simpan Kekal Kelantan mengikut jajahan
+                          (boleh diedit dengan Notepad untuk tambah nama HSK)
+  css\style.css           Gaya paparan
+  img\logo-perhutanan.png Logo Perhutanan (bar atas & kepala laporan)
+  img\logo-negeri.png     Logo Negeri Kelantan (bar atas sahaja)
+  img\ikon-192/512.png    Ikon aplikasi telefon
+  manifest.json, sw.js    Mod aplikasi telefon (hanya aktif melalui alamat web)
+
+KESERASIAN
+- Boleh import & eksport fail data lama berformat 114 lajur serta fail HEADER.
+- Jadual 3 & 4 diuji terhadap output asal (FILE11): 720/720 nilai sepadan.
+- Beberapa parameter perlu disahkan (lihat Tetapan, tanda "sahkan").

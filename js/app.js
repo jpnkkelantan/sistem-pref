@@ -541,15 +541,23 @@
 
   // Lajur kelas: pokok 15-30 cm boleh ditanda sub-petak A (biasa) atau B (hanya pokok dilingkari pepanjat)
   function kelasHTML(t, i) {
+    if (t.slot === 5) return `<span class="kat K" title="Direkod di ruangan petak ketiga (5-15 cm) pada kad">5-15</span>`;
     const [kc, kl] = KAT(t.d);
     if (kc !== 'S') return `<span class="kat ${kc}">${kl}</span>`;
     return `<span class="kat S">15-30</span><select class="subpetak" data-sub="${i}" title="Sub-petak A: semua pokok 15-30 cm. Sub-petak B: hanya pokok 15-30 cm yang dilingkari pepanjat (tidak dikira dalam Jadual 1-4).">
       <option value="A">Sub-petak A</option><option value="B" ${t.slot === 4 ? 'selected' : ''}>Sub-petak B</option></select>`;
   }
+  // Kelas tanda medan kosong bagi satu pokok
+  function tandaKosong(t) {
+    const ada = !E.isEmptyTree(t), besar = t.slot === 1 || t.slot === 2 || (!t.slot && t.d >= 30), kecil = t.slot >= 3 || (!t.slot && t.d >= 5 && t.d < 30);
+    return { sp: ada && !t.sp ? 'salah' : '', d: ada && !(t.d > 0) ? 'salah' : '',
+      balak: ada && besar && !t.balak ? 'amaran' : '', kual: ada && besar && !t.kual ? 'amaran' : '', sb: ada && kecil && t.d >= 5 && !t.sb ? 'amaran' : '' };
+  }
   function treeRowHTML(t, i) {
     const [kc, kl] = KAT(t.d); const nm = t.sp ? spName(t.sp) : '';
     const dis = (cond, v) => cond && !v ? 'disabled' : '';
-    const inp = (c, v, cls, extra) => `<input type="text" inputmode="decimal" class="${cls}" data-c="${c}" data-ti="${i}" value="${v ? esc(v) : ''}" ${extra || ''}>`;
+    const tk = tandaKosong(t);
+    const inp = (c, v, cls, extra) => `<input type="text" inputmode="decimal" class="${cls} ${tk[c] || ''}" data-c="${c}" data-ti="${i}" value="${v ? esc(v) : ''}" ${extra || ''} ${tk[c] ? 'title="Medan ini belum diisi"' : ''}>`;
     return `<tr data-ti="${i}"><td class="nota no">${i + 1}</td><td class="kls">${kelasHTML(t, i)}</td>
       <td data-l="Kod spesies">${inp('sp', t.sp, 'w-sp' + (t.sp && !nm ? ' salah' : ''), 'list="dlSpesies" autocomplete="off"')}</td>
       <td class="nama ${t.sp && !nm ? 'x' : ''}" data-l="Nama spesies" title="${esc(nm || '')}">${t.sp ? (nm ? esc(nm) : '✗ Kod tiada dalam senarai') : (t.nama ? `<span class="x">Kad: ${esc(t.nama)} - isi kod</span>` : '')}</td>
@@ -676,7 +684,10 @@
     $('input[data-c="sp"]', tr).classList.toggle('salah', !!(t.sp && !nm));
     const setDis = (c, cond) => { const i = $(`input[data-c="${c}"]`, tr); i.disabled = cond && !t[c]; };
     setDis('balak', t.d > 0 && t.d < 30); setDis('kual', t.d > 0 && t.d < 30); setDis('sb', t.d >= 30);
-    const dI = $('input[data-c="d"]', tr); dI.classList.toggle('amaran', t.d > 200 || (t.d > 0 && t.d < 5));
+    const tk = tandaKosong(t);
+    ['sp', 'd', 'balak', 'kual', 'sb'].forEach(c => { const i = $(`input[data-c="${c}"]`, tr); if (!i) return;
+      i.classList.toggle('salah', tk[c] === 'salah' || (c === 'sp' && !!(t.sp && !nm)));
+      i.classList.toggle('amaran', tk[c] === 'amaran' || (c === 'd' && (t.d > 200 || (t.d > 0 && t.d < 5)))); });
   }
   function addTree() {
     const p = proj.plots[st.plotIdx]; p.pokok.push(E.emptyTree()); touch();
@@ -690,33 +701,51 @@
     const i = $('#editorPetak input[data-c="sp"]'); if (i) i.focus();
   }
 
+  // Sepanduk ringkas status data; kosong jika tiada isu
+  function sepandukData() {
+    const v = getValidasi(); if (!v.length) return '';
+    const ral = v.filter(x => x.level === 'ralat').length, kos = v.filter(x => x.kosong).length;
+    return `<div class="makluman ${ral ? 'ralat' : 'amaran'} tiada-cetak"><b>${ral ? 'Data mengandungi ralat' : 'Data belum lengkap'}:</b>
+      ${ral} ralat dan ${v.length - ral} amaran${kos ? `, termasuk <b>${kos} medan belum diisi</b>` : ''}. Keputusan jadual mungkin tidak tepat sehingga data dilengkapkan.
+      <a href="#" data-kesemakan>Lihat semakan →</a></div>`;
+  }
+  function ikatSepanduk() { $$('[data-kesemakan]', VIEW).forEach(a => a.onclick = e => { e.preventDefault(); go('semakan'); }); }
+  // Pengesahan sebelum cetak / eksport jika masih ada ralat
+  async function sahkanSebelumKeluar(tindakan) {
+    const v = getValidasi(), ral = v.filter(x => x.level === 'ralat').length, kos = v.filter(x => x.kosong).length;
+    if (!ral && !kos) return true;
+    return confirmBox('Data belum lengkap', `Data projek ini masih mempunyai <b>${ral} ralat</b>${kos ? ` dan <b>${kos} medan belum diisi</b>` : ''}. Laporan yang ${tindakan} mungkin tidak tepat.<br><br>Teruskan juga?`, 'Teruskan');
+  }
+
   /* ============================== SEMAKAN ============================== */
   VIEWS.semakan = function () {
     validasi = null; const v = getValidasi(); updateBadge();
-    const ral = v.filter(x => x.level === 'ralat').length, am = v.length - ral;
+    const ral = v.filter(x => x.level === 'ralat').length, am = v.length - ral, kos = v.filter(x => x.kosong).length;
     const jenis = [...new Set(v.map(x => x.jenis))];
     const f = st.semak;
-    const rows = v.filter(x => f === 'semua' || x.level === f || x.jenis === f);
+    const rows = v.filter(x => f === 'semua' || x.level === f || x.jenis === f || (f === 'kosong' && x.kosong));
     const s = E.stats(proj);
     VIEW.innerHTML = `<h1>Semakan Data</h1><p class="sub">Menggantikan program CEKSPC (kod spesies), CEKGK (urutan garisan & petak) dan CEKBAR (bilangan baris), dengan semakan julat nilai tambahan.</p>
       <div class="grid g4" style="margin-bottom:16px">
         <div class="stat"><div class="n" style="color:${ral ? 'var(--merah)' : 'var(--hijau)'}">${ral}</div><div class="l">Ralat (mesti dibetulkan)</div></div>
         <div class="stat"><div class="n" style="color:${am ? 'var(--kuning)' : 'var(--hijau)'}">${am}</div><div class="l">Amaran (sila sahkan)</div></div>
-        <div class="stat"><div class="n">${s.plots}</div><div class="l">Petak</div></div>
-        <div class="stat"><div class="n">${s.trees}</div><div class="l">Pokok direkod</div></div></div>
+        <div class="stat"><div class="n" style="color:${kos ? 'var(--kuning)' : 'var(--hijau)'}">${kos}</div><div class="l">Medan belum diisi</div></div>
+        <div class="stat"><div class="n">${s.trees}</div><div class="l">Pokok direkod (${s.plots} petak)</div></div></div>
+      ${kos ? `<div class="makluman amaran"><b>Kemasukan data belum lengkap.</b> ${kos} medan wajib masih kosong (cth. kod spesies, bil. balak, kualiti, kesuburan, maklumat kawasan). Medan ini ditanda <span style="background:var(--merah-muda);border:1px solid var(--merah);padding:0 6px;border-radius:4px">merah</span> atau <span style="background:var(--kuning-muda);border:1px solid #d8a200;padding:0 6px;border-radius:4px">kuning</span> di skrin Kemasukan Data.</div>` : ''}
       ${!v.length ? '<div class="makluman ok"><b>Tiada kesalahan dalam data ini.</b></div>' : ''}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px">
         <button class="btn kecil ${f === 'semua' ? 'utama' : ''}" data-f="semua">Semua (${v.length})</button>
         <button class="btn kecil ${f === 'ralat' ? 'utama' : ''}" data-f="ralat">Ralat (${ral})</button>
         <button class="btn kecil ${f === 'amaran' ? 'utama' : ''}" data-f="amaran">Amaran (${am})</button>
+        ${kos ? `<button class="btn kecil ${f === 'kosong' ? 'utama' : ''}" data-f="kosong">Belum diisi (${kos})</button>` : ''}
         ${jenis.map(j => `<button class="btn kecil ${f === j ? 'utama' : ''}" data-f="${esc(j)}">${esc(j)} (${v.filter(x => x.jenis === j).length})</button>`).join('')}
         <div class="ruang"></div><button class="btn kecil" id="bSemakCSV">Eksport senarai</button></div>
         ${rows.length ? `<div class="skrol"><table class="t"><thead><tr><th>Tahap</th><th class="n">Garisan</th><th class="n">Petak</th><th>Jenis</th><th>Keterangan</th><th></th></tr></thead><tbody>
-          ${rows.slice(0, 2000).map(x => `<tr class="klik" data-pi="${x.pi}" data-ti="${x.ti}"><td><span class="tag ${x.level}">${x.level}</span></td><td class="n">${x.g}</td><td class="n">${x.p}</td><td>${esc(x.jenis)}</td><td>${esc(x.msg)}</td><td><span class="nota">Betulkan →</span></td></tr>`).join('')}
+          ${rows.slice(0, 2000).map(x => `<tr class="klik" data-pi="${x.pi}" data-ti="${x.ti}"><td><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</td><td class="n">${x.g}</td><td class="n">${x.p}</td><td>${esc(x.jenis)}</td><td>${esc(x.msg)}</td><td><span class="nota">Betulkan →</span></td></tr>`).join('')}
           </tbody></table></div>${rows.length > 2000 ? `<div class="nota">Memaparkan 2000 daripada ${rows.length}.</div>` : ''}` : '<div class="kosong">Tiada item.</div>'}
       </div>`;
     $$('[data-f]', VIEW).forEach(b => b.onclick = () => { st.semak = b.dataset.f; VIEWS.semakan(); });
-    $$('tr[data-pi]', VIEW).forEach(tr => tr.onclick = () => go('data', { plotIdx: +tr.dataset.pi, fokusPokok: +tr.dataset.ti }));
+    $$('tr[data-pi]', VIEW).forEach(tr => tr.onclick = () => +tr.dataset.pi < 0 ? go(proj.plots.length ? 'kawasan' : 'data') : go('data', { plotIdx: +tr.dataset.pi, fokusPokok: +tr.dataset.ti }));
     $('#bSemakCSV').onclick = () => download('semakan_' + safeName(projName(proj)) + '.csv', '﻿Tahap,Garisan,Petak,Jenis,Keterangan\r\n' + v.map(x => [x.level, x.g, x.p, x.jenis, '"' + x.msg.replace(/"/g, '""') + '"'].join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   };
 
@@ -738,7 +767,7 @@
   }
   VIEWS.laporan = function () {
     const L = st.lap;
-    VIEW.innerHTML = `<div class="tiada-cetak"><h1>Laporan Jadual 1 - 12</h1><p class="sub">Menggantikan PREF1 - PREF5. Laporan boleh dicetak terus, disimpan sebagai PDF (pilih "Microsoft Print to PDF" / "Save as PDF") atau dieksport ke Excel.</p>
+    VIEW.innerHTML = `${sepandukData()}<div class="tiada-cetak"><h1>Laporan Jadual 1 - 12</h1><p class="sub">Menggantikan PREF1 - PREF5. Laporan boleh dicetak terus, disimpan sebagai PDF (pilih "Microsoft Print to PDF" / "Save as PDF") atau dieksport ke Excel.</p>
       <div class="kad"><div class="baris-btn" style="margin-bottom:8px"><b>Jadual:</b>
         ${R.JADUAL.map(j => `<label title="${esc(j.nama)}"><input type="checkbox" class="cbJ" value="${j.id}" ${L.jadual.indexOf(j.id) >= 0 ? 'checked' : ''}> ${j.id}</label>`).join(' ')}
         <button class="btn kecil" id="bJSemua">Semua</button><button class="btn kecil" id="bJ14">1-4</button><button class="btn kecil" id="bJ512">5-12</button></div>
@@ -765,9 +794,10 @@
     $('#lfMode').onchange = () => { readFilter('lf'); VIEWS.laporan(); };
     $$('.cbJ, #lapBaris, #lapKosong', VIEW).forEach(c => c.onchange = regen);
     $('#bJana').onclick = regen;
-    $('#bCetak').onclick = () => { regen(); setTimeout(() => window.print(), 50); };
-    $('#bExcel').onclick = () => { regen(); download('PREF_' + safeName(projName(proj)) + '.xls', R.toExcelHTML($('#output'), projName(proj)), 'application/vnd.ms-excel'); };
-    $('#bCSV').onclick = () => { regen(); download('PREF_' + safeName(projName(proj)) + '.csv', R.tablesToCSV($('#output')), 'text/csv;charset=utf-8'); };
+    ikatSepanduk();
+    $('#bCetak').onclick = async () => { if (!await sahkanSebelumKeluar('dicetak')) return; regen(); setTimeout(() => window.print(), 50); };
+    $('#bExcel').onclick = async () => { if (!await sahkanSebelumKeluar('dieksport')) return; regen(); download('PREF_' + safeName(projName(proj)) + '.xls', R.toExcelHTML($('#output'), projName(proj)), 'application/vnd.ms-excel'); };
+    $('#bCSV').onclick = async () => { if (!await sahkanSebelumKeluar('dieksport')) return; regen(); download('PREF_' + safeName(projName(proj)) + '.csv', R.tablesToCSV($('#output')), 'text/csv;charset=utf-8'); };
     regen();
   };
 
@@ -788,7 +818,7 @@
         <tr><td>Dirian tinggal setara (+30-45cm) - Jadual 3</td><td class="n">${f2(o.j3.t)} /ha (damar ${f2(o.j3.pct)}%)</td></tr>
         <tr><td>Dirian tinggal setara (+30-45cm) - Jadual 4</td><td class="n">${f2(o.j4.t)} /ha (damar ${f2(o.j4.pct)}%)</td></tr>
         <tr><td>Status kriteria</td><td class="n">${o.lulus ? '<span class="tag ok">Memenuhi semua kriteria</span>' : o.sebab.map(s => `<div><span class="tag ralat">✗</span> ${esc(s)}</div>`).join('')}</td></tr></tbody></table>` : '';
-    VIEW.innerHTML = `<h1>Penentuan Had Tebangan (SMS)</h1><p class="sub">Analisis opsyen had tebangan berdasarkan Jadual 3 & 4. Klik mana-mana baris jadual untuk melihat butiran opsyen tersebut.</p>
+    VIEW.innerHTML = `${sepandukData()}<h1>Penentuan Had Tebangan (SMS)</h1><p class="sub">Analisis opsyen had tebangan berdasarkan Jadual 3 & 4. Klik mana-mana baris jadual untuk melihat butiran opsyen tersebut.</p>
       <div class="grid g2">
         <div class="kad"><h2>Kriteria cadangan</h2>
           <div class="grid g2" style="gap:10px">
@@ -815,6 +845,7 @@
     };
     ['#kSetara', '#kJadual', '#kVolMin', '#kVolMaks', '#kDamar'].forEach(id => $(id).onchange = saveCr);
     $$('#smsJadual tbody tr', VIEW).forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { const c = tr.children; st.smsPilih = [intv(c[0].textContent.replace('+', '')), intv(c[1].textContent.replace('+', ''))]; VIEWS.sms(); window.scrollTo(0, 0); VIEW.scrollTop = 0; }; });
+    ikatSepanduk();
     const bb = $('#bBalikCadangan'); if (bb) bb.onclick = () => { st.smsPilih = null; VIEWS.sms(); };
   };
 

@@ -456,7 +456,14 @@
     const SI = buildSpeciesIndex(project.customSpecies, project.customNames);
     const plots = project.plots || [];
     const out = [];
-    const add = (level, pi, ti, jenis, msg) => out.push({ level, pi, ti, jenis, msg, g: plots[pi] ? plots[pi].g : '', p: plots[pi] ? plots[pi].p : '' });
+    const add = (level, pi, ti, jenis, msg, kosong) => out.push({ level, pi, ti, jenis, msg, kosong: !!kosong, g: plots[pi] ? plots[pi].g : '', p: plots[pi] ? plots[pi].p : '' });
+    // Maklumat kawasan (kepala laporan) yang belum diisi
+    const h = project.header || {};
+    [['jabatan', 'Jabatan'], ['hsk', 'Hutan Simpan Kekal'], ['kompatmen', 'Kompartmen'], ['daerah', 'Daerah / Jajahan']].forEach(([k, n]) => {
+      if (!String(h[k] || '').trim() || /NEGERI\s*$/.test(String(h[k] || ''))) add('amaran', -1, -1, 'Maklumat kawasan', `${n} belum diisi (dicetak pada kepala laporan).`, true);
+    });
+    if (!(+h.keluasan > 0)) add('amaran', -1, -1, 'Maklumat kawasan', 'Keluasan kawasan (ha) belum diisi.', true);
+    if (plots.length && !plots.some(pl => pl.pokok.some(t => !isEmptyTree(t)))) add('amaran', -1, -1, 'Petak', 'Belum ada pokok direkod dalam mana-mana petak.', true);
     const seen = new Map();
     plots.forEach((pl, pi) => {
       const key = pl.g + '/' + pl.p;
@@ -476,14 +483,15 @@
       if (pl.resam && (pl.resam < 0 || pl.resam > 5)) add('ralat', pi, -1, 'Resam', `Kelas resam ${pl.resam} tidak sah (0-5).`);
       abRows(pl).forEach((r, i) => {
         if (r.sp && !SI.byCode.has(r.sp)) add('amaran', pi, -1, 'Anak benih', `Anak benih #${i + 1}: kod spesies ${r.sp} tiada dalam senarai spesies.`);
-        if (!r.sp && (r.a || r.b)) add('amaran', pi, -1, 'Anak benih', `Anak benih #${i + 1}: bilangan direkod tetapi kod spesies kosong.`);
+        if (!r.sp && (r.a || r.b)) add('amaran', pi, -1, 'Anak benih', `Anak benih #${i + 1}: bilangan direkod tetapi kod spesies kosong${r.nama ? ` (nama di kad: ${r.nama})` : ''}.`, true);
+        if (r.sp && !r.a && !r.b) add('amaran', pi, -1, 'Anak benih', `Anak benih #${i + 1}: kod spesies ${r.sp} direkod tetapi kedua-dua bilangan kosong.`, true);
       });
       pl.pokok.forEach((t, ti) => {
         if (isEmptyTree(t)) return;
         const lbl = `Pokok #${ti + 1}`;
-        if (!t.sp) add('ralat', pi, ti, 'Spesies', `${lbl}: kod spesies kosong${t.nama ? ` (nama di kad: ${t.nama})` : ''}.`);
+        if (!t.sp) add('ralat', pi, ti, 'Spesies', `${lbl}: kod spesies kosong${t.nama ? ` (nama di kad: ${t.nama})` : ''}.`, true);
         else if (!SI.byCode.has(t.sp)) add('ralat', pi, ti, 'Spesies', `${lbl}: kod spesies ${t.sp} TIADA dalam senarai spesies.`);
-        if (!(t.d > 0)) add('ralat', pi, ti, 'Diameter', `${lbl}: diameter kosong.`);
+        if (!(t.d > 0)) add('ralat', pi, ti, 'Diameter', `${lbl}: diameter kosong.`, true);
         else if (t.d < 5) add('amaran', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm kurang daripada 5 cm (tidak diproses).`);
         else if (t.d > S.kelas[S.kelas.length - 1][1]) add('ralat', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm melebihi had ${S.kelas[S.kelas.length - 1][1]} cm.`);
         else if (t.d > 200) add('amaran', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm sangat besar - sila sahkan.`);
@@ -492,9 +500,14 @@
         if (julat && t.d > 0 && (t.d < julat[0] || t.d >= julat[1])) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod di ruangan ${julat[2]} tetapi diameter ${t.d} cm.`);
         if (isSubB(t) && !(t.pd > 0)) add('amaran', pi, ti, 'Pepanjat', `${lbl}: sub-petak B hanya untuk pokok yang dilingkari pepanjat, tetapi diameter pepanjat kosong.`);
         if (t.balak < 0 || t.balak > 5) add('ralat', pi, ti, 'Balak', `${lbl}: bilangan balak ${t.balak} tidak sah (1-5).`);
-        if (t.d >= 30 && !t.balak) add('amaran', pi, ti, 'Balak', `${lbl}: pokok ≥30cm tiada bilangan balak (nilai lalai digunakan).`);
+        // medan wajib mengikut kelas pokok (seperti ruangan pada kad banci)
+        const besar = t.slot === 1 || t.slot === 2 || (!t.slot && t.d >= 30);
+        const kecil = t.slot >= 3 || (!t.slot && t.d >= 5 && t.d < 30);
+        const nm = t.sp && SI.byCode.has(t.sp) ? ` (${SI.names[SI.byCode.get(t.sp).n]}, ${t.d} cm)` : (t.d ? ` (${t.d} cm)` : '');
+        if (besar && !t.balak) add('amaran', pi, ti, 'Balak', `${lbl}${nm}: bilangan balak belum diisi - nilai lalai digunakan dalam pengiraan isipadu, dan pokok tidak dikira dalam Jadual 6.`, true);
         if (t.kual < 0 || t.kual > 3) add('ralat', pi, ti, 'Kualiti', `${lbl}: kod kualiti ${t.kual} tidak sah (1-3).`);
-        if (t.d >= 30 && !t.kual) add('amaran', pi, ti, 'Kualiti', `${lbl}: pokok ≥30cm tiada kod kualiti.`);
+        if (besar && !t.kual) add('amaran', pi, ti, 'Kualiti', `${lbl}${nm}: kod kualiti belum diisi - pokok tidak dikira dalam Jadual 7.`, true);
+        if (kecil && t.d >= 5 && !t.sb) add('amaran', pi, ti, 'Kesuburan', `${lbl}${nm}: kod kesuburan belum diisi - pokok tidak dikira dalam Jadual 11.`, true);
         if (t.pk !== 0 && t.pk !== 1) add('ralat', pi, ti, 'Pepanjat', `${lbl}: kod pepanjat ${t.pk} tidak sah (0/1).`);
         if (t.pk === 1 && !(t.pd > 0)) add('amaran', pi, ti, 'Pepanjat', `${lbl}: kod pepanjat 1 tetapi diameter pepanjat kosong.`);
         if (t.pd > 0 && t.pd < S.kelasPepanjat[0][0]) add('amaran', pi, ti, 'Pepanjat', `${lbl}: diameter pepanjat ${t.pd} cm di bawah kelas minimum.`);

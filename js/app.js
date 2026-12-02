@@ -740,7 +740,7 @@
     const f = st.semak;
     const rows = v.filter(x => f === 'semua' || x.level === f || x.jenis === f || (f === 'kosong' && x.kosong));
     const s = E.stats(proj);
-    VIEW.innerHTML = `<h1>Semakan Data</h1><p class="sub">Menggantikan program CEKSPC (kod spesies), CEKGK (urutan garisan & petak) dan CEKBAR (bilangan baris), dengan semakan julat nilai tambahan.</p>
+    VIEW.innerHTML = `<h1 style="margin-bottom:18px">Semakan Data</h1>
       <div class="grid g4" style="margin-bottom:16px">
         <div class="stat"><div class="n" style="color:${ral ? 'var(--merah)' : 'var(--hijau)'}">${ral}</div><div class="l">Ralat (mesti dibetulkan)</div></div>
         <div class="stat"><div class="n" style="color:${am ? 'var(--kuning)' : 'var(--hijau)'}">${am}</div><div class="l">Amaran (sila sahkan)</div></div>

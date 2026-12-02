@@ -224,6 +224,9 @@
   // Slot kad bagi pokok: 1 (>45), 2 (30-45), 3 (15-30 sub-petak A), 4 (15-30 sub-petak B), 5 (5-15)
   function treeSlot(t) {
     if (isSubB(t)) return 4;
+    // Pokok daripada kad / fail lama kekal di ruangan asalnya (seperti ditaip oleh kerani),
+    // kecuali diameter tidak muat (>=100 cm hanya muat di ruangan >45 cm).
+    if (t.slot >= 1 && t.slot <= 5 && !(t.slot !== 1 && t.d >= 100)) return t.slot;
     return t.d >= 45 ? 1 : t.d >= 30 ? 2 : t.d >= 15 ? 3 : 5;
   }
   const treeCategory = treeSlot;

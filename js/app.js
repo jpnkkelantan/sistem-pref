@@ -231,7 +231,7 @@
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;
     $('#bImportLama').onclick = () => importLegacyFlow('baru');
-    $('#bImportKad').onclick = () => importKadFlow(proj ? 'tambah' : 'baru');
+    $('#bImportKad').onclick = () => importKadFlow(proj ? 'kemaskini' : 'baru');
     $('#bBukaFail').onclick = openProjectFile;
     $('#bContoh').onclick = loadSample;
     $$('[data-buka]', VIEW).forEach(b => b.onclick = () => { if (openProject(b.dataset.buka)) { toast('Projek dibuka.'); go('utama'); } });
@@ -353,6 +353,9 @@
     const res = window.PrefKadBanci.gabung(semua);
     const nPokok = res.plots.reduce((s, p) => s + p.pokok.length, 0), nAb = res.plots.reduce((s, p) => s + p.abList.length, 0);
     const amaran = gagal.concat(res.amaran);
+    // petak dalam kad yang sudah wujud dalam projek semasa (garisan & petak sama)
+    const sudahAda = proj ? res.plots.filter(n => proj.plots.some(x => x.g === n.g && x.p === n.p)) : [];
+    if (mode === 'tambah' && sudahAda.length) mode = 'kemaskini';
     if (!senyap) {
       const ok = await modal('Import kad banci (Excel)', `
         <p><b>${files.length}</b> fail, <b>${res.kad}</b> kad: <b>${res.plots.length}</b> petak, <b>${nPokok}</b> pokok, <b>${nAb}</b> rekod anak benih.</p>
@@ -360,9 +363,12 @@
         ${amaran.length ? `<div class="makluman amaran">${amaran.slice(0, 6).map(esc).join('<br>')}${amaran.length > 6 ? `<br>… dan ${amaran.length - 6} lagi` : ''}</div>` : ''}
         <div class="medan"><label class="f">Tindakan</label><select name="mode">
           <option value="baru" ${mode === 'baru' ? 'selected' : ''}>Cipta projek baharu</option>
-          ${proj ? `<option value="tambah" ${mode === 'tambah' ? 'selected' : ''}>Tambah ke projek semasa (${esc(projName(proj))})</option><option value="ganti">Ganti semua data projek semasa</option>` : ''}
+          ${proj ? `<option value="kemaskini" ${mode === 'kemaskini' ? 'selected' : ''}>Kemas kini petak dalam projek semasa (ganti petak yang sama, tambah petak baharu)</option>
+          <option value="tambah" ${mode === 'tambah' ? 'selected' : ''}>Gabung ke petak sedia ada (pokok ditambah, bukan diganti)</option>
+          <option value="ganti">Ganti SEMUA data projek semasa</option>` : ''}
         </select></div>
-        <p class="nota">Kad dengan garisan & petak yang sama digabungkan ke petak yang sama.</p>`,
+        ${sudahAda.length ? `<div class="makluman info"><b>${sudahAda.length} petak</b> dalam kad ini sudah ada dalam projek (${sudahAda.slice(0, 5).map(p => `G${p.g}/P${p.p}`).join(', ')}${sudahAda.length > 5 ? ' …' : ''}). Pilih <b>Kemas kini petak</b> jika kad telah dibetulkan, supaya data lama diganti dan pokok tidak berganda.</div>` : ''}
+        <p class="nota">Kad dengan garisan & petak yang sama dalam fail yang dipilih digabungkan ke petak yang sama.</p>`,
         [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Import', cls: 'utama' }]);
       if (ok.id !== 'ok') return;
       mode = ok.data.mode;
@@ -371,6 +377,15 @@
     if (mode === 'baru' || !proj) {
       const p = E.newProject(); p.header.jabatan = 'JABATAN PERHUTANAN NEGERI KELANTAN'; p.plots = baru; setProject(p);
     } else if (mode === 'ganti') { proj.plots = baru; }
+    else if (mode === 'kemaskini') {
+      // ganti petak yang sama garisan/petak dengan data kad terkini; petak lain kekal
+      baru.forEach(n => {
+        const i = proj.plots.findIndex(x => x.g === n.g && x.p === n.p);
+        if (i < 0) { proj.plots.push(n); return; }
+        n.nota = n.nota || proj.plots[i].nota; proj.plots[i] = n;
+      });
+      proj.plots.sort((a, b) => a.g - b.g || a.p - b.p);
+    }
     else {
       baru.forEach(n => {
         const ada = proj.plots.find(x => x.g === n.g && x.p === n.p);
@@ -507,7 +522,7 @@
     });
     $('#bTambahPetak').onclick = () => addPlot(false);
     $('#bTambahGarisan').onclick = () => addPlot(true);
-    $('#bImportKadData').onclick = () => importKadFlow('tambah');
+    $('#bImportKadData').onclick = () => importKadFlow('kemaskini');
     $('#bSusun').onclick = () => { const cur = proj.plots[st.plotIdx]; proj.plots.sort((a, b) => a.g - b.g || a.p - b.p); st.plotIdx = Math.max(0, proj.plots.indexOf(cur)); touch(true); VIEWS.data(); toast('Petak disusun.'); };
     bindEditor($('#editorPetak'));
     if (proj.plots.length) renderEditor();
@@ -965,7 +980,7 @@
     VIEW.innerHTML = `<h1>Import / Eksport / Alat</h1><p class="sub">Keserasian dengan fail data program PRE-F lama (format 114 lajur) dan alat semakan.</p>
       <div class="grid g2">
         <div class="kad"><h2>Import kad banci (Excel)</h2><p class="nota">Kad Inventori Hutan Sebelum Tebangan (Pre-F), Lampiran 4, yang ditaip dalam Excel (.xlsx). Garisan, petak, pokok, pepanjat, tumbuhan bawah dan anak benih diisi automatik. Boleh pilih beberapa fail sekali gus; setiap lembaran / kad dibaca.</p>
-          <div class="baris-btn"><button class="btn utama" id="aKadBaru">Import sebagai projek baharu</button><button class="btn" id="aKadTambah">Tambah ke projek semasa</button></div></div>
+          <div class="baris-btn"><button class="btn utama" id="aKadBaru">Import sebagai projek baharu</button><button class="btn" id="aKadTambah">Kemas kini / tambah ke projek semasa</button></div></div>
         <div class="kad"><h2>Import fail data PRE-F lama</h2><p class="nota">Fail teks berformat tetap 114 lajur (seperti yang diproses oleh PREF1.EXE). Baris berturutan dengan garisan & petak yang sama digabungkan menjadi satu petak.</p>
           <div class="baris-btn"><button class="btn utama" id="aImpBaru">Import sebagai projek baharu</button><button class="btn" id="aImpTambah">Tambah ke projek semasa</button><button class="btn" id="aImpGanti">Ganti data projek semasa</button></div></div>
         <div class="kad"><h2>Eksport ke format lama</h2><p class="nota">Menjana fail data 114 lajur yang boleh dibaca oleh program PRE-F lama. Gunakan "Pilih data" untuk menjana fail BELOK (SELDAT).</p>
@@ -979,7 +994,7 @@
           <div class="baris-btn" style="margin-top:8px"><button class="btn" id="aSandar">Sandaran SEMUA projek</button><button class="btn" id="aPulih">Pulih daripada sandaran</button></div>
           <p class="nota">Fail .prefjson mengandungi semua data, tajuk, tetapan dan senarai spesies projek. Simpan salinan secara berkala.</p></div>
       </div>`;
-    $('#aKadBaru').onclick = () => importKadFlow('baru'); $('#aKadTambah').onclick = () => importKadFlow('tambah');
+    $('#aKadBaru').onclick = () => importKadFlow('baru'); $('#aKadTambah').onclick = () => importKadFlow('kemaskini');
     $('#aImpBaru').onclick = () => importLegacyFlow('baru'); $('#aImpTambah').onclick = () => importLegacyFlow('tambah'); $('#aImpGanti').onclick = () => importLegacyFlow('ganti');
     $('#xfMode').onchange = () => { readFilter('xf'); VIEWS.alat(); };
     $('#aExpLama').onclick = () => {

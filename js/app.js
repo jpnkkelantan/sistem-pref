@@ -931,6 +931,15 @@ Lajur  32-51  Rotan 7×2, Buluh 3×2</pre>
   };
 
   /* ================================ MULA ================================ */
+  // Tetingkap aplikasi (Edge/Chrome --app atau aplikasi dipasang): besarkan memenuhi skrin.
+  // Edge mengingati saiz tetingkap terakhir dan mengabaikan --start-maximized; dalam tab biasa ini tiada kesan.
+  (function penuhSkrin() {
+    const tetingkapApp = !window.toolbar.visible || window.matchMedia('(display-mode: standalone)').matches;
+    const telefon = window.matchMedia('(pointer: coarse)').matches;
+    if (!tetingkapApp || telefon) return;
+    if (window.outerWidth >= screen.availWidth - 8 && window.outerHeight >= screen.availHeight - 8) return;
+    try { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } catch (e) { /* diabaikan */ }
+  })();
   const last = localStorage.getItem(LS_LAST);
   if (last && localStorage.getItem(LSP(last))) openProject(last);
   applyLogos();

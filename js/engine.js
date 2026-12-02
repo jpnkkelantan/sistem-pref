@@ -496,8 +496,10 @@
         else if (t.d > S.kelas[S.kelas.length - 1][1]) add('ralat', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm melebihi had ${S.kelas[S.kelas.length - 1][1]} cm.`);
         else if (t.d > 200) add('amaran', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm sangat besar - sila sahkan.`);
         // ruangan kad tempat pokok direkod (fail lama / Excel kad banci) mesti sepadan dengan diameter
-        const julat = { 1: [45, 9999, 'petak utama >45 cm'], 2: [30, 45, 'petak utama 30-45 cm'], 3: [15, 30, 'sub-petak A 15-30 cm'], 4: [15, 30, 'sub-petak B 15-30 cm'], 5: [5, 15, 'petak ketiga 5-15 cm'] }[t.slot];
-        if (julat && t.d > 0 && (t.d < julat[0] || t.d >= julat[1])) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod di ruangan ${julat[2]} tetapi diameter ${t.d} cm.`);
+        // Julat mengikut tajuk kad: "> 45 cm", "> 30 cm - 45 cm", "> 15 cm - 30 cm", "> 5 cm - 15 cm"
+        // (had bawah tidak termasuk, had atas termasuk; cth. 15.0 cm tergolong di petak ketiga 5-15 cm)
+        const julat = { 1: [45, Infinity, 'petak utama >45 cm'], 2: [30, 45, 'petak utama >30-45 cm'], 3: [15, 30, 'sub-petak A >15-30 cm'], 4: [15, 30, 'sub-petak B >15-30 cm'], 5: [5, 15, 'petak ketiga >5-15 cm'] }[t.slot];
+        if (julat && t.d > 0 && (t.d <= julat[0] || t.d > julat[1])) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod di ruangan ${julat[2]} tetapi diameter ${t.d} cm.`);
         if (isSubB(t) && !(t.pd > 0)) add('amaran', pi, ti, 'Pepanjat', `${lbl}: sub-petak B hanya untuk pokok yang dilingkari pepanjat, tetapi diameter pepanjat kosong.`);
         if (t.balak < 0 || t.balak > 5) add('ralat', pi, ti, 'Balak', `${lbl}: bilangan balak ${t.balak} tidak sah (1-5).`);
         // medan wajib mengikut kelas pokok (seperti ruangan pada kad banci)

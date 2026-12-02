@@ -319,7 +319,9 @@
     const get = i => acc[i] || (acc[i] = { bil: new Array(K).fill(0), bilB: new Array(K).fill(0), vol: new Array(K).fill(0), volB: new Array(K).fill(0), ba: new Array(K).fill(0), n: new Array(K).fill(0) });
     let unknown = 0, outOfRange = 0, used = 0;
     plots.forEach(pl => pl.pokok.forEach(t => {
-      if (!(t.d > 0) || isSubB(t)) return; // sub-petak B tidak dikira dalam dirian
+      // PREF1 asal hanya membaca ruangan 52-83 (petak utama >45 & 30-45, sub-petak A).
+      // Sub-petak B (88-98) dan petak ketiga 5-15 cm (99-106) tidak dikira dalam dirian.
+      if (!(t.d > 0) || t.slot === 4 || t.slot === 5) return;
       const k = classOf(t.d, S.kelas);
       if (k < 0) { if (t.d >= S.kelas[0][0]) outOfRange++; return; }
       const sp = SI.byCode.get(t.sp);

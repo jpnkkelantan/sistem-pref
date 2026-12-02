@@ -942,7 +942,8 @@ Lajur  32-51  Rotan 7×2, Buluh 3×2</pre>
   })();
   const last = localStorage.getItem(LS_LAST);
   if (last && localStorage.getItem(LSP(last))) openProject(last);
-  applyLogos();
+  // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai
+  // (ikon pokok lalai hanya dipaparkan jika kedua-dua fail logo tiada).
   probeLogoFiles(() => { applyLogos(); if (view === 'kawasan' || view === 'laporan') VIEWS[view](); });
   go('utama');
   // Komputer: beforeunload. Telefon: pagehide / visibilitychange (apabila aplikasi ditukar atau skrin dikunci)

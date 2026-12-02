@@ -70,6 +70,7 @@
     p = Object.assign(base, p); p.header = Object.assign(E.newProject().header, p.header || {});
     p.plots = (p.plots || []).map(pl => {
       const q = Object.assign(E.emptyPlot(), pl);
+      if (!Array.isArray(pl.abList)) q.abList = E.abRows(Object.assign({}, pl, { abList: undefined }));
       q.rotan = (q.rotan || []).concat([0, 0, 0, 0, 0, 0, 0]).slice(0, 7);
       q.buluh = (q.buluh || []).concat([0, 0, 0]).slice(0, 3);
       q.ab = (q.ab || []).concat([0, 0]).slice(0, 2);
@@ -129,9 +130,16 @@
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     toast('Fail dimuat turun: ' + name);
   }
+  function pickFiles(accept, multiple) {
+    return new Promise(resolve => {
+      const inp = $('#pilihFail'); inp.value = ''; inp.accept = accept || ''; inp.multiple = !!multiple;
+      inp.onchange = () => { const fl = Array.from(inp.files || []); inp.multiple = false; resolve(fl); };
+      inp.click();
+    });
+  }
   function pickFile(accept, encoding) {
     return new Promise(resolve => {
-      const inp = $('#pilihFail'); inp.value = ''; inp.accept = accept || '';
+      const inp = $('#pilihFail'); inp.value = ''; inp.accept = accept || ''; inp.multiple = false;
       inp.onchange = () => {
         const f = inp.files[0]; if (!f) return resolve(null);
         const rd = new FileReader(); rd.onload = () => resolve({ name: f.name, text: rd.result }); rd.onerror = () => resolve(null);
@@ -203,7 +211,7 @@
         <button class="btn" data-go="sms">${IKON('sms')} Tentukan had tebangan</button>
       </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import fail data PRE-F lama, atau buka fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
-        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportLama">Import fail data lama</button>
+        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import kad banci (Excel)</button><button class="btn" id="bImportLama">Import fail data lama</button>
         <button class="btn" id="bBukaFail">Buka fail projek (.prefjson)</button><button class="btn" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
@@ -223,6 +231,7 @@
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;
     $('#bImportLama').onclick = () => importLegacyFlow('baru');
+    $('#bImportKad').onclick = () => importKadFlow(proj ? 'tambah' : 'baru');
     $('#bBukaFail').onclick = openProjectFile;
     $('#bContoh').onclick = loadSample;
     $$('[data-buka]', VIEW).forEach(b => b.onclick = () => { if (openProject(b.dataset.buka)) { toast('Projek dibuka.'); go('utama'); } });
@@ -302,15 +311,21 @@
       <div class="medan">${F.daerah}</div>
       <div class="medan">${F.hsk}</div>
       <div class="medan"><label class="f">Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. KOMPARTMEN 64"></div>
-      <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>`,
+      <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>
+      <div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
+        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).</div></div>`,
       [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Cipta', cls: 'utama' }]);
     bindHskDaerah($('.modal'), () => {});
+    let failKad = [];
+    $('#kadBaru').addEventListener('change', e => { failKad = Array.from(e.target.files || []); });
     const r = await pr;
     if (r.id !== 'ok') return;
     const p = E.newProject();
     p.header.jabatan = r.data.jabatan.toUpperCase(); p.header.kompatmen = r.data.kompatmen.toUpperCase(); p.header.hsk = r.data.hsk.toUpperCase(); p.header.daerah = r.data.daerah.toUpperCase();
     if (!p.header.daerah && hskJajahan(p.header.hsk).length === 1) p.header.daerah = hskJajahan(p.header.hsk)[0]; p.header.keluasan = numv(r.data.keluasan);
-    setProject(p); toast('Projek baharu dicipta.'); go('data');
+    setProject(p); toast('Projek baharu dicipta.');
+    if (failKad.length) { await importKadFlow('tambah', failKad, true); return; }
+    go('data');
   }
   async function openProjectFile() {
     // tiada penapis jenis fail: telefon Android tidak mengenali sambungan .prefjson
@@ -323,6 +338,57 @@
       if (!p.plots) throw new Error('format');
       setProject(p); toast('Fail projek dibuka: ' + f.name); go('utama');
     } catch (e) { toast('Fail bukan fail projek PRE-F yang sah.', true); }
+  }
+
+  /* ------------------------- IMPORT KAD BANCI (EXCEL) ------------------------ */
+  async function importKadFlow(mode, files, senyap) {
+    files = files || await pickFiles('.xlsx', true);
+    if (!files || !files.length) return;
+    const semua = [], gagal = [];
+    for (const f of files) {
+      try { (await window.PrefKadBanci.bacaFail(f)).forEach(k => semua.push(k)); }
+      catch (e) { gagal.push(`${f.name}: ${e.message || e}`); }
+    }
+    if (!semua.length) { toast(gagal[0] || 'Tiada kad Pre-F dijumpai dalam fail ini.', true); return; }
+    const res = window.PrefKadBanci.gabung(semua);
+    const nPokok = res.plots.reduce((s, p) => s + p.pokok.length, 0), nAb = res.plots.reduce((s, p) => s + p.abList.length, 0);
+    const amaran = gagal.concat(res.amaran);
+    if (!senyap) {
+      const ok = await modal('Import kad banci (Excel)', `
+        <p><b>${files.length}</b> fail, <b>${res.kad}</b> kad: <b>${res.plots.length}</b> petak, <b>${nPokok}</b> pokok, <b>${nAb}</b> rekod anak benih.</p>
+        <div class="nota" style="margin-bottom:8px">${res.plots.map(p => `Garisan ${p.g} Petak ${p.p} (${p.pokok.length} pokok)`).slice(0, 8).join(' · ')}${res.plots.length > 8 ? ' …' : ''}</div>
+        ${amaran.length ? `<div class="makluman amaran">${amaran.slice(0, 6).map(esc).join('<br>')}${amaran.length > 6 ? `<br>… dan ${amaran.length - 6} lagi` : ''}</div>` : ''}
+        <div class="medan"><label class="f">Tindakan</label><select name="mode">
+          <option value="baru" ${mode === 'baru' ? 'selected' : ''}>Cipta projek baharu</option>
+          ${proj ? `<option value="tambah" ${mode === 'tambah' ? 'selected' : ''}>Tambah ke projek semasa (${esc(projName(proj))})</option><option value="ganti">Ganti semua data projek semasa</option>` : ''}
+        </select></div>
+        <p class="nota">Kad dengan garisan & petak yang sama digabungkan ke petak yang sama.</p>`,
+        [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Import', cls: 'utama' }]);
+      if (ok.id !== 'ok') return;
+      mode = ok.data.mode;
+    }
+    const baru = res.plots.map(pl => Object.assign(E.emptyPlot(), pl, { pokok: pl.pokok.map(t => Object.assign(E.emptyTree(), t)) }));
+    if (mode === 'baru' || !proj) {
+      const p = E.newProject(); p.header.jabatan = 'JABATAN PERHUTANAN NEGERI KELANTAN'; p.plots = baru; setProject(p);
+    } else if (mode === 'ganti') { proj.plots = baru; }
+    else {
+      baru.forEach(n => {
+        const ada = proj.plots.find(x => x.g === n.g && x.p === n.p);
+        if (!ada) { proj.plots.push(n); return; }
+        ada.pokok = ada.pokok.filter(t => !E.isEmptyTree(t)).concat(n.pokok); ada.abList = (ada.abList || []).concat(n.abList);
+        ada.bertam += n.bertam; ada.palma += n.palma; ada.resam = Math.max(ada.resam, n.resam);
+        n.rotan.forEach((v, i) => ada.rotan[i] += v); n.buluh.forEach((v, i) => ada.buluh[i] += v);
+      });
+      proj.plots.sort((a, b) => a.g - b.g || a.p - b.p);
+    }
+    const h = proj.header;
+    if (!h.ketuaPasukan && res.ketuaPasukan) h.ketuaPasukan = res.ketuaPasukan.toUpperCase();
+    if (!h.tarikhInventori && res.tarikh) h.tarikhInventori = res.tarikh;
+    if (!h.kompatmen && res.komp) h.kompatmen = 'KOMPARTMEN ' + res.komp;
+    st.plotIdx = 0; validasi = null; saveNow(); updateBadge(); $('#namaProjek').textContent = projName(proj);
+    toast(`Import kad banci selesai: ${res.plots.length} petak, ${nPokok} pokok.`);
+    if (senyap && amaran.length) toast(amaran.length + ' amaran semasa import - lihat Semakan Data.', true);
+    go('semakan');
   }
 
   /* ----------------------------- IMPORT LAMA --------------------------- */
@@ -380,7 +446,7 @@
       for (let i = 0; i < nk; i++) { const t = E.emptyTree(pick(nd), Math.round((5 + rnd() * 9.9) * 10) / 10); t.sb = 1 + Math.floor(rnd() * 3); pl.pokok.push(t); }
       pl.bertam = Math.floor(rnd() * 6); pl.palma = Math.floor(rnd() * 3); pl.resam = rnd() < 0.5 ? 0 : 1 + Math.floor(rnd() * 5);
       pl.rotan = pl.rotan.map(() => rnd() < 0.3 ? Math.floor(rnd() * 5) : 0); pl.buluh = pl.buluh.map(() => rnd() < 0.15 ? Math.floor(rnd() * 8) : 0);
-      pl.ab = [Math.floor(rnd() * 6), Math.floor(rnd() * 12)];
+      pl.abList = [{ sp: pick(nd), a: Math.floor(rnd() * 4), b: Math.floor(rnd() * 8) }, { sp: pick(dip), a: Math.floor(rnd() * 3), b: Math.floor(rnd() * 5) }].filter(r => r.a || r.b);
       p.plots.push(pl);
     }
     setProject(p); toast('Data contoh (rekaan) dimuatkan: 60 petak.'); go('utama');
@@ -428,7 +494,7 @@
         <span class="nota"><kbd>Enter</kbd> medan seterusnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya</span></div>
       <div class="editor"><div class="senarai-petak"><div class="atas">
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
-          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button></div>
+          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Import kad banci Excel (.xlsx)">${IKON('jadual')} Import Excel</button></div>
         </div><div class="isi" id="senaraiPetak">${listHTML(errPlots)}</div></div>
         <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau import fail data lama di menu Import / Eksport.</div>'}</div></div>
       <datalist id="dlSpesies">${SI.species.map(s => `<option value="${s.k}" label="${esc(SI.names[s.n] || '')}">`).join('')}</datalist>`;
@@ -441,6 +507,7 @@
     });
     $('#bTambahPetak').onclick = () => addPlot(false);
     $('#bTambahGarisan').onclick = () => addPlot(true);
+    $('#bImportKadData').onclick = () => importKadFlow('tambah');
     $('#bSusun').onclick = () => { const cur = proj.plots[st.plotIdx]; proj.plots.sort((a, b) => a.g - b.g || a.p - b.p); st.plotIdx = Math.max(0, proj.plots.indexOf(cur)); touch(true); VIEWS.data(); toast('Petak disusun.'); };
     bindEditor($('#editorPetak'));
     if (proj.plots.length) renderEditor();
@@ -472,13 +539,20 @@
     setTimeout(() => { const i = $('#editorPetak input[data-c="sp"]'); if (i) i.focus(); }, 30);
   }
 
+  // Lajur kelas: pokok 15-30 cm boleh ditanda sub-petak A (biasa) atau B (hanya pokok dilingkari pepanjat)
+  function kelasHTML(t, i) {
+    const [kc, kl] = KAT(t.d);
+    if (kc !== 'S') return `<span class="kat ${kc}">${kl}</span>`;
+    return `<span class="kat S">15-30</span><select class="subpetak" data-sub="${i}" title="Sub-petak A: semua pokok 15-30 cm. Sub-petak B: hanya pokok 15-30 cm yang dilingkari pepanjat (tidak dikira dalam Jadual 1-4).">
+      <option value="A">Sub-petak A</option><option value="B" ${t.slot === 4 ? 'selected' : ''}>Sub-petak B</option></select>`;
+  }
   function treeRowHTML(t, i) {
     const [kc, kl] = KAT(t.d); const nm = t.sp ? spName(t.sp) : '';
     const dis = (cond, v) => cond && !v ? 'disabled' : '';
     const inp = (c, v, cls, extra) => `<input type="text" inputmode="decimal" class="${cls}" data-c="${c}" data-ti="${i}" value="${v ? esc(v) : ''}" ${extra || ''}>`;
-    return `<tr data-ti="${i}"><td class="nota no">${i + 1}</td><td class="kls"><span class="kat ${kc}">${kl}</span></td>
+    return `<tr data-ti="${i}"><td class="nota no">${i + 1}</td><td class="kls">${kelasHTML(t, i)}</td>
       <td data-l="Kod spesies">${inp('sp', t.sp, 'w-sp' + (t.sp && !nm ? ' salah' : ''), 'list="dlSpesies" autocomplete="off"')}</td>
-      <td class="nama ${t.sp && !nm ? 'x' : ''}" data-l="Nama spesies" title="${esc(nm || '')}">${t.sp ? (nm ? esc(nm) : '✗ Kod tiada dalam senarai') : ''}</td>
+      <td class="nama ${t.sp && !nm ? 'x' : ''}" data-l="Nama spesies" title="${esc(nm || '')}">${t.sp ? (nm ? esc(nm) : '✗ Kod tiada dalam senarai') : (t.nama ? `<span class="x">Kad: ${esc(t.nama)} - isi kod</span>` : '')}</td>
       <td data-l="Diameter (cm)">${inp('d', t.d, 'w-d')}</td>
       <td data-l="Bil. balak">${inp('balak', t.balak, 'w-s', dis(t.d > 0 && t.d < 30, t.balak))}</td>
       <td data-l="Kualiti">${inp('kual', t.kual, 'w-s', dis(t.d > 0 && t.d < 30, t.kual))}</td>
@@ -517,10 +591,14 @@
         </div>
         <h3>Rotan (bilangan)</h3><div class="mini-grid">${E.ROTAN.map((r, i) => `<div><label class="f">${r}</label><input type="text" inputmode="numeric" data-arr="rotan" data-i="${i}" value="${p.rotan[i] || ''}"></div>`).join('')}</div>
         <h3>Buluh (bilangan)</h3><div class="mini-grid">${E.BULUH.map((r, i) => `<div><label class="f">${r}</label><input type="text" inputmode="numeric" data-arr="buluh" data-i="${i}" value="${p.buluh[i] || ''}"></div>`).join('')}</div>
-        <h3>Anak benih (bilangan)</h3><div class="mini-grid">${E.ANAK_BENIH.map((r, i) => `<div><label class="f">${r}</label><input type="text" inputmode="numeric" data-arr="ab" data-i="${i}" value="${p.ab[i] || ''}"></div>`).join('')}
-          <div><label class="f">Kod (lajur 107-110)</label><input type="text" inputmode="numeric" data-p="abKod" value="${p.abKod || ''}"></div></div>
+        <h3>Anak benih (petak keempat/kelima)</h3>
+        <div style="overflow-x:auto"><table class="t ab"><thead><tr><th>Kod spesies</th><th>Nama spesies</th><th class="n">Bil. &gt;1.5 m tinggi - 5 cm diam.</th><th class="n">Bil. 15 cm - 1.5 m tinggi</th><th></th></tr></thead>
+          <tbody id="tbAb">${p.abList.map(abRowHTML).join('')}</tbody>
+          <tfoot><tr><td colspan="2" class="nota">Jumlah</td><td class="n" id="abJum0">${p.abList.reduce((s, r) => s + (+r.a || 0), 0)}</td><td class="n" id="abJum1">${p.abList.reduce((s, r) => s + (+r.b || 0), 0)}</td><td></td></tr></tfoot></table></div>
+        <button class="btn kecil" id="bTambahAb" style="margin-top:6px">+ Tambah anak benih</button>
       </div>`;
     $('#bTambahPokok').onclick = addTree;
+    $('#bTambahAb').onclick = () => { p.abList.push({ sp: 0, a: 0, b: 0 }); touch(); renderEditor(); const i = $(`#tbAb input[data-ai="${p.abList.length - 1}"][data-ab="sp"]`); if (i) i.focus(); };
     $('#bPrev').onclick = () => navPlot(-1); $('#bNext').onclick = () => navPlot(1);
     $('#bPadamPetak').onclick = async () => {
       if (!await confirmBox('Padam petak', `Padam Garisan ${p.g} Petak ${p.p} (${p.pokok.length} pokok)?`, 'Padam')) return;
@@ -540,21 +618,27 @@
         const k = el.dataset.p;
         p[k] = (k === 'kod' || k === 'nota') ? el.value : intv(el.value);
         touch(); if (k === 'g' || k === 'p') refreshListItem();
+      } else if (el.dataset.ab) {
+        const r = p.abList[+el.dataset.ai]; r[el.dataset.ab] = intv(el.value); touch();
+        if (el.dataset.ab === 'sp') { const nm = r.sp ? spName(r.sp) : ''; el.closest('tr').querySelector('.ab-nama').textContent = r.sp ? (nm || '✗ Kod tiada dalam senarai') : ''; }
+        $('#abJum0').textContent = p.abList.reduce((s, x) => s + (+x.a || 0), 0); $('#abJum1').textContent = p.abList.reduce((s, x) => s + (+x.b || 0), 0);
       } else if (el.dataset.arr) {
         p[el.dataset.arr][+el.dataset.i] = intv(el.value); touch();
       } else if (el.dataset.c) {
         const ti = +el.dataset.ti, t = p.pokok[ti], c = el.dataset.c;
         t[c] = c === 'd' ? numv(el.value) : intv(el.value);
-        if (c === 'd') t.slot = 0;
+        if (c === 'd' && !(t.slot === 4 && t.d >= 15 && t.d < 30)) t.slot = 0;
         touch(); updateTreeRow(el.closest('tr'), t);
       }
     });
     ed.addEventListener('change', e => {
       const p = cur(); if (!p) return; const k = e.target.dataset.p;
       if (e.target.tagName === 'SELECT' && k) { p[k] = intv(e.target.value); touch(); }
+      if (e.target.dataset.sub !== undefined) { const t = p.pokok[+e.target.dataset.sub]; t.slot = e.target.value === 'B' ? 4 : 0; touch(true); }
       if (k === 'g' || k === 'p') { $('#senaraiPetak').innerHTML = listHTML(new Set(getValidasi().filter(x => x.level === 'ralat').map(x => x.pi))); markList(); }
     });
     ed.addEventListener('click', e => {
+      const ad = e.target.closest('[data-abdel]'); if (ad && cur()) { cur().abList.splice(+ad.dataset.abdel, 1); touch(); renderEditor(); return; }
       const d = e.target.closest('[data-del]'); const p = cur();
       if (d && p) { p.pokok.splice(+d.dataset.del, 1); touch(true); renderEditor(); refreshListItem(); }
     });
@@ -578,8 +662,15 @@
       }
     });
   }
+  function abRowHTML(r, i) {
+    const nm = r.sp ? spName(r.sp) : '';
+    const inp = (k, v, w) => `<input type="text" inputmode="numeric" data-ab="${k}" data-ai="${i}" value="${v || ''}" style="width:${w}" ${k === 'sp' ? 'list="dlSpesies" autocomplete="off"' : ''}>`;
+    return `<tr><td>${inp('sp', r.sp, '84px')}</td><td class="nota ab-nama">${r.sp ? (nm ? esc(nm) : '✗ Kod tiada dalam senarai') : (r.nama ? `<span style="color:var(--merah)">Kad: ${esc(r.nama)} - isi kod</span>` : '')}</td>
+      <td class="n">${inp('a', r.a, '70px')}</td><td class="n">${inp('b', r.b, '70px')}</td><td><button class="btn kecil bahaya" data-abdel="${i}" tabindex="-1">✕</button></td></tr>`;
+  }
   function updateTreeRow(tr, t) {
-    const [kc, kl] = KAT(t.d); const k = $('.kat', tr); k.className = 'kat ' + kc; k.textContent = kl;
+    const kls = $('td.kls', tr), adaPilih = !!$('select', kls);
+    if (adaPilih !== (KAT(t.d)[0] === 'S') || !adaPilih) kls.innerHTML = kelasHTML(t, +tr.dataset.ti);
     const nm = t.sp ? spName(t.sp) : '';
     const nc = $('td.nama', tr); nc.textContent = t.sp ? (nm || '✗ Kod tiada dalam senarai') : ''; nc.classList.toggle('x', !!(t.sp && !nm)); nc.title = nm || '';
     $('input[data-c="sp"]', tr).classList.toggle('salah', !!(t.sp && !nm));
@@ -842,6 +933,8 @@
   VIEWS.alat = function () {
     VIEW.innerHTML = `<h1>Import / Eksport / Alat</h1><p class="sub">Keserasian dengan fail data program PRE-F lama (format 114 lajur) dan alat semakan.</p>
       <div class="grid g2">
+        <div class="kad"><h2>Import kad banci (Excel)</h2><p class="nota">Kad Inventori Hutan Sebelum Tebangan (Pre-F), Lampiran 4, yang ditaip dalam Excel (.xlsx). Garisan, petak, pokok, pepanjat, tumbuhan bawah dan anak benih diisi automatik. Boleh pilih beberapa fail sekali gus; setiap lembaran / kad dibaca.</p>
+          <div class="baris-btn"><button class="btn utama" id="aKadBaru">Import sebagai projek baharu</button><button class="btn" id="aKadTambah">Tambah ke projek semasa</button></div></div>
         <div class="kad"><h2>Import fail data PRE-F lama</h2><p class="nota">Fail teks berformat tetap 114 lajur (seperti yang diproses oleh PREF1.EXE). Baris berturutan dengan garisan & petak yang sama digabungkan menjadi satu petak.</p>
           <div class="baris-btn"><button class="btn utama" id="aImpBaru">Import sebagai projek baharu</button><button class="btn" id="aImpTambah">Tambah ke projek semasa</button><button class="btn" id="aImpGanti">Ganti data projek semasa</button></div></div>
         <div class="kad"><h2>Eksport ke format lama</h2><p class="nota">Menjana fail data 114 lajur yang boleh dibaca oleh program PRE-F lama. Gunakan "Pilih data" untuk menjana fail BELOK (SELDAT).</p>
@@ -855,6 +948,7 @@
           <div class="baris-btn" style="margin-top:8px"><button class="btn" id="aSandar">Sandaran SEMUA projek</button><button class="btn" id="aPulih">Pulih daripada sandaran</button></div>
           <p class="nota">Fail .prefjson mengandungi semua data, tajuk, tetapan dan senarai spesies projek. Simpan salinan secara berkala.</p></div>
       </div>`;
+    $('#aKadBaru').onclick = () => importKadFlow('baru'); $('#aKadTambah').onclick = () => importKadFlow('tambah');
     $('#aImpBaru').onclick = () => importLegacyFlow('baru'); $('#aImpTambah').onclick = () => importLegacyFlow('tambah'); $('#aImpGanti').onclick = () => importLegacyFlow('ganti');
     $('#xfMode').onchange = () => { readFilter('xf'); VIEWS.alat(); };
     $('#aExpLama').onclick = () => {
@@ -913,13 +1007,14 @@
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Format fail data lama (114 lajur)</h2>
-      <pre>Lajur   1-8   Kod                      Lajur  52-64  Pokok 1 (≥30): spesies(4) diameter(4, 1 t.p. tersirat) balak(1) kualiti(1) pepanjat(2) kod(1)
-Lajur   9-10  Garisan                  Lajur  65-76  Pokok 2 (≥30): spesies(4) diameter(3) balak(1) kualiti(1) pepanjat(2) kod(1)
-Lajur  11-12  Petak                    Lajur  77-87  Pokok 3 (15-30): spesies(4) diameter(3) kesuburan(1) pepanjat(2) kod(1)
-Lajur  13-26  Maklumat lain            Lajur  88-98  Pokok 4 (5-15): spesies(4) diameter(3) kesuburan(1) pepanjat(2) kod(1)
-Lajur  27-30  Bertam(2) Palma(2)       Lajur  99-106 Pokok 5 (5-15): spesies(4) diameter(3) kesuburan(1)
-Lajur  31     Kelas resam              Lajur 107-110 Kod;  111-112 anak benih 1.5m-5cm;  113-114 anak benih 15cm-1.5m
+      <pre>Lajur   1-8   Tahun, negeri, H.Simpan, kompartmen    Lajur  52-64  Petak utama >45 cm: spesies(4) diameter(4) balak(1) kualiti(1) pepanjat(2) melingkari(1)
+Lajur   9-10  Garisan                                Lajur  65-76  Petak utama 30-45 cm: spesies(4) diameter(3) balak(1) kualiti(1) pepanjat(2) melingkari(1)
+Lajur  11-12  Petak                                  Lajur  77-87  Sub-petak A 15-30 cm: spesies(4) diameter(3) kesuburan(1) pepanjat(2) melingkari(1)
+Lajur  13-26  Jenis hutan, tanah, geologi, cerun...  Lajur  88-98  Sub-petak B 15-30 cm (dilingkari pepanjat sahaja): spesies(4) diameter(3) kesuburan(1) pepanjat(2) melingkari(1)
+Lajur  27-30  Bertam(2) Palma(2)                     Lajur  99-106 Petak ketiga 5-15 cm: spesies(4) diameter(3) kesuburan(1)
+Lajur  31     Kelas resam                            Lajur 107-110 Spesies anak benih;  111-112 bil. >1.5m tinggi-5cm;  113-114 bil. 15cm-1.5m
 Lajur  32-51  Rotan 7×2, Buluh 3×2</pre>
+      <p>Susun atur ini sama dengan nombor ruangan pada <b>Kad Inventori Pre-F (Lampiran 4)</b>. Kad yang ditaip dalam Excel boleh diimport terus melalui <b>Import kad banci (Excel)</b>. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
       <p>Diameter tanpa titik perpuluhan dibaca dengan satu tempat perpuluhan tersirat (cth. <code>452</code> = 45.2 cm), sama seperti format FORTRAN asal.</p>
       <h2>6. Perkara yang perlu disahkan</h2>
       <p>Sebahagian parameter tidak tersimpan dalam fail sokongan asal (ditulis terus dalam kod program) dan telah ditetapkan berdasarkan analisis output lama. Sebelum penggunaan rasmi, proses satu fail data lama yang sudah ada output PREF1-PREF5 dan bandingkan. Item yang perlu disahkan ditandakan <span class="tag amaran">sahkan</span> dalam Tetapan: keluasan petak bertam/palma/rotan/buluh/anak benih, dan turutan kod bil. balak / kualiti dalam fail lama.</p>

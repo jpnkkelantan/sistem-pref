@@ -111,6 +111,10 @@ table.pokok input.w-sp { width: 74px; } table.pokok input.w-d { width: 72px; } t
 table.pokok td.nama { font-size: 12px; color: var(--kelabu); min-width: 160px; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 table.pokok td.nama.x { color: var(--merah); }
 table.pokok input:disabled { background: #f2f4f3; color: #aab3ae; border-color: #e3e7e5; }
+table.pokok td.kls { white-space: nowrap; }
+table.pokok select.subpetak { width: auto; margin-left: 4px; padding: 2px 4px; font-size: 12px; border-radius: 4px; }
+table.t.ab input { padding: 4px 6px; border-radius: 4px; }
+table.t.ab td.n input { text-align: right; }
 .kat { font-size: 11px; padding: 1px 6px; border-radius: 9px; white-space: nowrap; }
 .kat.B { background: #dff0e6; color: #1f5f3f; } .kat.S { background: #e3eefb; color: #1b5e9e; } .kat.K { background: #f6ecdc; color: #8a5a00; } .kat.X { background: #eee; color: #888; }
 .mini-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px 12px; }

@@ -108,11 +108,20 @@
   /* ---------------------------- MODEL DATA ------------------------------ */
   function emptyPlot(g, p) {
     return { g: g || 0, p: p || 0, kod: '', info: '', bertam: 0, palma: 0, resam: 0,
-             rotan: [0, 0, 0, 0, 0, 0, 0], buluh: [0, 0, 0], ab: [0, 0], abKod: 0, nota: '', pokok: [] };
+             rotan: [0, 0, 0, 0, 0, 0, 0], buluh: [0, 0, 0], ab: [0, 0], abKod: 0, abList: [], nota: '', pokok: [] };
   }
   function emptyTree(sp, d) { return { sp: sp || 0, d: d || 0, balak: 0, kual: 0, pd: 0, pk: 0, sb: 0, slot: 0 }; }
   // Baris pokok yang belum diisi langsung (cth. baris baharu) - diabaikan dalam semakan, statistik & eksport
   function isEmptyTree(t) { return !t || (!t.sp && !t.d && !t.balak && !t.kual && !t.pd && !t.pk && !t.sb); }
+  // Sub-petak B (25 m x 20 m): hanya pokok 15-30 cm yang dilingkari pepanjat (kad ruangan 88-98).
+  // Tidak dikira dalam jadual dirian (Jadual 1-4), hanya dalam Jadual 5 (pepanjat) & 11 (kesuburan).
+  const isSubB = t => t && t.slot === 4;
+  // Senarai anak benih mengikut spesies (kad ruangan 107-114). Projek lama (jumlah sahaja) ditukar automatik.
+  function abRows(pl) {
+    if (Array.isArray(pl.abList)) return pl.abList;
+    const ab = pl.ab || [0, 0];
+    return (ab[0] || ab[1] || pl.abKod) ? [{ sp: pl.abKod || 0, a: ab[0] || 0, b: ab[1] || 0 }] : [];
+  }
   function newProject() {
     return {
       format: 'PREF-2026', versi: 1,
@@ -128,12 +137,13 @@
        1-8   kod (8I1)            9-10 garisan (I2)     11-12 petak (I2)
        13-26 maklumat lain        27-28 bertam (I2)     29-30 palma (I2)
        31    kelas resam (I1)     32-45 rotan 7xI2      46-51 buluh 3xI2
-       52-64 Pokok slot 1 (>=30cm): spesies I4, diameter F4.1, balak I1, kualiti I1, pepanjat diam I2, kod I1
-       65-76 Pokok slot 2 (>=30cm): spesies I4, diameter F3.1, balak I1, kualiti I1, pepanjat diam I2, kod I1
-       77-87 Pokok slot 3 (15-30cm): spesies I4, diameter F3.1, kesuburan I1, pepanjat diam I2, kod I1
-       88-98 Pokok slot 4 (5-15cm):  spesies I4, diameter F3.1, kesuburan I1, pepanjat diam I2, kod I1
-       99-106 Pokok slot 5 (5-15cm): spesies I4, diameter F3.1, kesuburan I1
-       107-110 kod (anak benih)   111-112 anak benih 1.5m-5cm   113-114 anak benih 15cm-1.5m
+       (disahkan dengan Kad Inventori Pre-F rasmi, Lampiran 4, ruangan bernombor 1-114)
+       52-64 Slot 1 Petak utama, pokok >45cm: spesies I4, diameter F4.1, balak I1, kualiti I1, pepanjat diam I2, kod I1
+       65-76 Slot 2 Petak utama, pokok 30-45cm: spesies I4, diameter F3.1, balak I1, kualiti I1, pepanjat diam I2, kod I1
+       77-87 Slot 3 Sub-petak A, pokok 15-30cm: spesies I4, diameter F3.1, kesuburan I1, pepanjat diam I2, kod I1
+       88-98 Slot 4 Sub-petak B, pokok 15-30cm dilingkari pepanjat sahaja: spesies I4, diameter F3.1, kesuburan I1, pepanjat I2, kod I1
+       99-106 Slot 5 Petak ketiga (10x10m), pokok 5-15cm: spesies I4, diameter F3.1, kesuburan I1
+       107-110 kod spesies anak benih   111-112 bil. >1.5m tinggi-5cm   113-114 bil. 15cm-1.5m tinggi
      --------------------------------------------------------------------- */
   const LEGACY_LEN = 114;
   function fF(s, dec) { // baca medan F FORTRAN (titik perpuluhan tersirat)
@@ -184,6 +194,7 @@
       cur.bertam += r.bertam; cur.palma += r.palma; if (r.resam > cur.resam) cur.resam = r.resam;
       r.rotan.forEach((v, k) => cur.rotan[k] += v); r.buluh.forEach((v, k) => cur.buluh[k] += v);
       cur.ab[0] += r.ab[0]; cur.ab[1] += r.ab[1]; if (r.abKod && !cur.abKod) cur.abKod = r.abKod;
+      if (r.abKod || r.ab[0] || r.ab[1]) cur.abList.push({ sp: r.abKod, a: r.ab[0], b: r.ab[1] });
       r.trees.forEach(t => { t.baris = i + 1; cur.pokok.push(t); });
       lineMap.push(i + 1);
     });
@@ -210,12 +221,12 @@
   const padI = (v, w) => { v = Math.round(+v || 0); if (!v) return ' '.repeat(w); const s = String(v); return s.length > w ? '9'.repeat(w) : s.padStart(w, ' '); };
   const padF = (v, w) => padI(Math.round((+v || 0) * 10), w);
 
-  function treeCategory(t) { // 1 = >=30, 3 = 15-30, 4 = <15
-    if (t.slot === 1 || t.slot === 2) return 1;
-    if (t.slot === 3) return 3;
-    if (t.slot === 4 || t.slot === 5) return 4;
-    return t.d >= 30 ? 1 : (t.d >= 15 ? 3 : 4);
+  // Slot kad bagi pokok: 1 (>45), 2 (30-45), 3 (15-30 sub-petak A), 4 (15-30 sub-petak B), 5 (5-15)
+  function treeSlot(t) {
+    if (isSubB(t)) return 4;
+    return t.d >= 45 ? 1 : t.d >= 30 ? 2 : t.d >= 15 ? 3 : 5;
   }
+  const treeCategory = treeSlot;
 
   function exportLegacyFile(plots, settings) {
     const swap = settings && settings.turutanKodLama === 'kualiti-balak';
@@ -228,17 +239,17 @@
       };
       pl.pokok.forEach(t => {
         if (isEmptyTree(t)) return;
-        const cat = treeCategory(t);
-        if (cat === 1) { if (t.d >= 100) place(t, [1]); else place(t, [2, 1]); }
-        else if (cat === 3) place(t, [3]);
-        else place(t, [4, 5]);
-        if (t.d >= 1000 || (cat !== 1 && t.d >= 100)) problems.push(`Garisan ${pl.g} Petak ${pl.p}: diameter ${t.d} tidak muat format lama.`);
+        const slot = treeSlot(t);
+        place(t, [slot]);
+        if (t.d >= 1000 || (slot !== 1 && t.d >= 100)) problems.push(`Garisan ${pl.g} Petak ${pl.p}: diameter ${t.d} tidak muat format lama.`);
       });
+      const ab = abRows(pl).filter(r => r.sp || r.a || r.b);
+      ab.forEach((r, i) => { getLine(i); if (r.a > 99 || r.b > 99) problems.push(`Garisan ${pl.g} Petak ${pl.p}: bilangan anak benih melebihi 99.`); });
       if (!lines.length) getLine(0);
       // nilai peringkat petak (dipecah ke baris berikutnya jika > 99)
-      const rem = { bertam: pl.bertam || 0, palma: pl.palma || 0, rotan: (pl.rotan || []).slice(), buluh: (pl.buluh || []).slice(), ab: (pl.ab || []).slice() };
+      const rem = { bertam: pl.bertam || 0, palma: pl.palma || 0, rotan: (pl.rotan || []).slice(), buluh: (pl.buluh || []).slice() };
       const take = (o, k) => { const v = Math.min(99, o[k] || 0); o[k] = (o[k] || 0) - v; return v; };
-      const anyLeft = () => rem.bertam > 0 || rem.palma > 0 || rem.rotan.some(v => v > 0) || rem.buluh.some(v => v > 0) || rem.ab.some(v => v > 0);
+      const anyLeft = () => rem.bertam > 0 || rem.palma > 0 || rem.rotan.some(v => v > 0) || rem.buluh.some(v => v > 0);
       for (let i = 0; i < lines.length || anyLeft(); i++) {
         const l = getLine(i);
         let s = (i === 0 ? (pl.kod || '') : (pl.kod || '')).padEnd(8, ' ').substring(0, 8);
@@ -250,7 +261,7 @@
         const b = (t, dw) => t ? padI(t.sp, 4) + padF(t.d, dw) + padI(swap ? t.kual : t.balak, 1) + padI(swap ? t.balak : t.kual, 1) + padI(t.pd, 2) + padI(t.pk, 1) : ' '.repeat(9 + dw);
         const sm = (t, cl) => t ? padI(t.sp, 4) + padF(t.d, 3) + padI(t.sb, 1) + (cl ? padI(t.pd, 2) + padI(t.pk, 1) : '') : ' '.repeat(cl ? 11 : 8);
         s += b(l.s[1], 4) + b(l.s[2], 3) + sm(l.s[3], true) + sm(l.s[4], true) + sm(l.s[5], false);
-        s += padI(i === 0 ? pl.abKod : 0, 4) + padI(take(rem.ab, 0), 2) + padI(take(rem.ab, 1), 2);
+        const r = ab[i]; s += r ? padI(r.sp, 4) + padI(Math.min(99, r.a || 0), 2) + padI(Math.min(99, r.b || 0), 2) : ' '.repeat(8);
         out.push(s);
       }
     });
@@ -305,7 +316,7 @@
     const get = i => acc[i] || (acc[i] = { bil: new Array(K).fill(0), bilB: new Array(K).fill(0), vol: new Array(K).fill(0), volB: new Array(K).fill(0), ba: new Array(K).fill(0), n: new Array(K).fill(0) });
     let unknown = 0, outOfRange = 0, used = 0;
     plots.forEach(pl => pl.pokok.forEach(t => {
-      if (!(t.d > 0)) return;
+      if (!(t.d > 0) || isSubB(t)) return; // sub-petak B tidak dikira dalam dirian
       const k = classOf(t.d, S.kelas);
       if (k < 0) { if (t.d >= S.kelas[0][0]) outOfRange++; return; }
       const sp = SI.byCode.get(t.sp);
@@ -423,7 +434,7 @@
       if (pl.resam >= 1 && pl.resam <= 5) r.resam[pl.resam - 1]++;
       (pl.rotan || []).forEach((v, i) => r.rotan[i] += +v || 0);
       (pl.buluh || []).forEach((v, i) => r.buluh[i] += +v || 0);
-      (pl.ab || []).forEach((v, i) => r.ab[i] += +v || 0);
+      abRows(pl).forEach(x => { r.ab[0] += +x.a || 0; r.ab[1] += +x.b || 0; });
       pl.pokok.forEach(t => {
         if (!(t.sb >= 1 && t.sb <= 3)) return;
         const ci = classOf(t.d, S.kelasSubur); if (ci < 0) return;
@@ -458,18 +469,23 @@
         if (pl.g >= pr.g + 2) add('amaran', pi, -1, 'Urutan', `Garisan melompat (${pr.g} → ${pl.g}).`);
       }
       if (pl.resam && (pl.resam < 0 || pl.resam > 5)) add('ralat', pi, -1, 'Resam', `Kelas resam ${pl.resam} tidak sah (0-5).`);
+      abRows(pl).forEach((r, i) => {
+        if (r.sp && !SI.byCode.has(r.sp)) add('amaran', pi, -1, 'Anak benih', `Anak benih #${i + 1}: kod spesies ${r.sp} tiada dalam senarai spesies.`);
+        if (!r.sp && (r.a || r.b)) add('amaran', pi, -1, 'Anak benih', `Anak benih #${i + 1}: bilangan direkod tetapi kod spesies kosong.`);
+      });
       pl.pokok.forEach((t, ti) => {
         if (isEmptyTree(t)) return;
         const lbl = `Pokok #${ti + 1}`;
-        if (!t.sp) add('ralat', pi, ti, 'Spesies', `${lbl}: kod spesies kosong.`);
+        if (!t.sp) add('ralat', pi, ti, 'Spesies', `${lbl}: kod spesies kosong${t.nama ? ` (nama di kad: ${t.nama})` : ''}.`);
         else if (!SI.byCode.has(t.sp)) add('ralat', pi, ti, 'Spesies', `${lbl}: kod spesies ${t.sp} TIADA dalam senarai spesies.`);
         if (!(t.d > 0)) add('ralat', pi, ti, 'Diameter', `${lbl}: diameter kosong.`);
         else if (t.d < 5) add('amaran', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm kurang daripada 5 cm (tidak diproses).`);
         else if (t.d > S.kelas[S.kelas.length - 1][1]) add('ralat', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm melebihi had ${S.kelas[S.kelas.length - 1][1]} cm.`);
         else if (t.d > 200) add('amaran', pi, ti, 'Diameter', `${lbl}: diameter ${t.d} cm sangat besar - sila sahkan.`);
-        if ((t.slot === 1 || t.slot === 2) && t.d > 0 && t.d < 30) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod sebagai pokok ≥30cm tetapi diameter ${t.d} cm.`);
-        if (t.slot === 3 && t.d > 0 && (t.d < 15 || t.d >= 30)) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod sebagai pokok 15-30cm tetapi diameter ${t.d} cm.`);
-        if ((t.slot === 4 || t.slot === 5) && t.d >= 15) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod sebagai pokok 5-15cm tetapi diameter ${t.d} cm.`);
+        // ruangan kad tempat pokok direkod (fail lama / Excel kad banci) mesti sepadan dengan diameter
+        const julat = { 1: [45, 9999, 'petak utama >45 cm'], 2: [30, 45, 'petak utama 30-45 cm'], 3: [15, 30, 'sub-petak A 15-30 cm'], 4: [15, 30, 'sub-petak B 15-30 cm'], 5: [5, 15, 'petak ketiga 5-15 cm'] }[t.slot];
+        if (julat && t.d > 0 && (t.d < julat[0] || t.d >= julat[1])) add('amaran', pi, ti, 'Diameter', `${lbl}: direkod di ruangan ${julat[2]} tetapi diameter ${t.d} cm.`);
+        if (isSubB(t) && !(t.pd > 0)) add('amaran', pi, ti, 'Pepanjat', `${lbl}: sub-petak B hanya untuk pokok yang dilingkari pepanjat, tetapi diameter pepanjat kosong.`);
         if (t.balak < 0 || t.balak > 5) add('ralat', pi, ti, 'Balak', `${lbl}: bilangan balak ${t.balak} tidak sah (1-5).`);
         if (t.d >= 30 && !t.balak) add('amaran', pi, ti, 'Balak', `${lbl}: pokok ≥30cm tiada bilangan balak (nilai lalai digunakan).`);
         if (t.kual < 0 || t.kual > 3) add('ralat', pi, ti, 'Kualiti', `${lbl}: kod kualiti ${t.kual} tidak sah (1-3).`);
@@ -500,8 +516,8 @@
   }
   function fieldName(c) {
     const f = [[1, 8, 'Kod'], [9, 10, 'Garisan'], [11, 12, 'Petak'], [13, 26, 'Maklumat lain'], [27, 28, 'Bertam'], [29, 30, 'Palma'], [31, 31, 'Resam'],
-      [32, 45, 'Rotan'], [46, 51, 'Buluh'], [52, 64, 'Pokok 1 (≥30)'], [65, 76, 'Pokok 2 (≥30)'], [77, 87, 'Pokok 3 (15-30)'], [88, 98, 'Pokok 4 (5-15)'],
-      [99, 106, 'Pokok 5 (5-15)'], [107, 110, 'Kod anak benih'], [111, 114, 'Anak benih']];
+      [32, 45, 'Rotan'], [46, 51, 'Buluh'], [52, 64, 'Pokok >45cm'], [65, 76, 'Pokok 30-45cm'], [77, 87, 'Pokok 15-30cm (sub-petak A)'], [88, 98, 'Pokok 15-30cm (sub-petak B)'],
+      [99, 106, 'Pokok 5-15cm'], [107, 110, 'Kod spesies anak benih'], [111, 114, 'Anak benih']];
     for (const x of f) if (c >= x[0] && c <= x[1]) return x[2];
     return 'Lajur > 114';
   }
@@ -521,7 +537,7 @@
     mergeSettings, buildSpeciesIndex, speciesIndexes, emptyPlot, emptyTree, newProject,
     parseLegacyLine, parseLegacyFile, parseLegacyHeader, exportLegacyHeader, exportLegacyFile, filterPlots,
     classOf, BA, treeVolume, context, computeStand, rowsFor, cumulative, computeCuttingOptions, computeClimbers,
-    computeLogs, computeUnderstorey, validate, compareFiles, fieldName, stats, fmt, treeCategory, isEmptyTree, LEGACY_LEN
+    computeLogs, computeUnderstorey, validate, compareFiles, fieldName, stats, fmt, treeCategory, treeSlot, isSubB, abRows, isEmptyTree, LEGACY_LEN
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PrefEngine = api;

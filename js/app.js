@@ -892,7 +892,7 @@
   /* =============================== BANTUAN ============================= */
   VIEWS.bantuan = function () {
     VIEW.innerHTML = `<div class="kad bantuan" style="max-width:980px">
-      <h1>Panduan Pengguna Sistem PRE-F 2026</h1>
+      <h1>Panduan Pengguna Sistem PRE-F</h1>
       <h2>1. Kemasukan data</h2>
       <p>Setiap petak dikenal pasti dengan <b>Garisan</b> dan <b>Petak</b>. Masukkan semua pokok dalam petak tanpa had bilangan. Kelas pokok ditentukan oleh diameter:</p>
       <table class="t" style="max-width:720px"><thead><tr><th>Kelas</th><th>Diameter</th><th>Medan yang direkod</th><th>Keluasan petak lalai</th></tr></thead><tbody>

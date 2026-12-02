@@ -1,4 +1,4 @@
-SISTEM PRE-F 2026 - Inventori Hutan Sebelum Tebangan
+SISTEM PRE-F - Inventori Hutan Sebelum Tebangan
 =====================================================
 
 Pengganti program DOS "Sistem Inventori Hutan Sebelum Tebangan (Pre-F)"

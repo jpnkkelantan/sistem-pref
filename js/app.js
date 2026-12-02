@@ -3,7 +3,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const E = window.PrefEngine, R = window.PrefReports;
+  const E = window.PrefEngine, R = window.PrefReports, IKON = window.IKON;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -159,7 +159,7 @@
     VIEW.scrollTop = 0; window.scrollTo(0, 0);
     VIEWS[v]();
   }
-  // Menu ☰ untuk skrin kecil (telefon / tablet)
+  // Menu (butang menu) untuk skrin kecil (telefon / tablet)
   function menu(buka) { document.body.classList.toggle('menu-buka', buka === undefined ? !document.body.classList.contains('menu-buka') : buka); }
   $('#btnMenu').addEventListener('click', () => menu());
   $('#latarMenu').addEventListener('click', () => menu(false));
@@ -198,10 +198,10 @@
       </div>
       ${v.length ? `<div class="makluman ${ral ? 'ralat' : 'amaran'}">Semakan data: <b>${ral}</b> ralat dan <b>${v.length - ral}</b> amaran. <a href="#" data-go="semakan">Lihat semakan →</a></div>` : (s.plots ? '<div class="makluman ok">Semakan data: tiada ralat dikesan.</div>' : '')}
       <div class="grid g4" style="margin-bottom:16px">
-        <button class="btn" data-go="data">🌳 Masukkan / edit data</button>
-        <button class="btn" data-go="semakan">✔️ Semak data</button>
-        <button class="btn utama" data-go="laporan">📄 Jana laporan</button>
-        <button class="btn" data-go="sms">🪓 Tentukan had tebangan</button>
+        <button class="btn" data-go="data">${IKON('data')} Masukkan / edit data</button>
+        <button class="btn" data-go="semakan">${IKON('semakan')} Semak data</button>
+        <button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
+        <button class="btn" data-go="sms">${IKON('sms')} Tentukan had tebangan</button>
       </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import fail data PRE-F lama, atau buka fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
         <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportLama">Import fail data lama</button>
@@ -211,7 +211,7 @@
             <td>${new Date(p.kemaskini).toLocaleString('ms-MY')}</td><td style="text-align:right;white-space:nowrap">
             <button class="btn kecil" data-buka="${p.id}">Buka</button> <button class="btn kecil" data-salin="${p.id}">Salin</button> <button class="btn kecil bahaya" data-padam="${p.id}">Padam</button></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="kosong">Belum ada projek.</div>'}
-        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>💾 Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan fail sebagai sandaran atau untuk dipindahkan ke peranti lain.</p>
+        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan fail sebagai sandaran atau untuk dipindahkan ke peranti lain.</p>
       </div>
       <div class="kad"><h2>Aliran kerja</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.9">
@@ -661,8 +661,8 @@
           ${filterControls('lf')}
           <div><label class="f">Faktor (kosong = bil. petak)</label><input type="number" step="0.01" id="lapFaktor" value="${L.faktor || ''}" placeholder="${proj.faktor || proj.plots.length}"></div>
         </div>
-        <div class="baris-btn" style="margin-top:12px"><button class="btn utama" id="bJana">⟳ Jana laporan</button><button class="btn" id="bCetak">🖨️ Cetak / Simpan PDF</button>
-          <button class="btn" id="bExcel">📊 Eksport Excel</button><button class="btn" id="bCSV">Eksport CSV</button></div>
+        <div class="baris-btn" style="margin-top:12px"><button class="btn utama" id="bJana">${IKON('jana')} Jana laporan</button><button class="btn" id="bCetak">${IKON('cetak')} Cetak / Simpan PDF</button>
+          <button class="btn" id="bExcel">${IKON('jadual')} Eksport Excel</button><button class="btn" id="bCSV">Eksport CSV</button></div>
       </div></div>
       <div id="output"></div>`;
     const regen = () => {
@@ -855,7 +855,7 @@
           <div class="baris-btn"><button class="btn" id="aCek1">Pilih DATA 1</button><span id="aCek1n" class="nota">-</span><button class="btn" id="aCek2">Pilih DATA 2</button><span id="aCek2n" class="nota">-</span><button class="btn utama" id="aCekGo" disabled>Banding</button></div>
           <div id="aCekOut" style="margin-top:10px"></div></div>
         <div class="kad"><h2>Sandaran & fail projek</h2>
-          <div class="baris-btn"><button class="btn utama" id="aSimpan">💾 Simpan fail projek</button><button class="btn" id="aBuka">Buka fail projek</button></div>
+          <div class="baris-btn"><button class="btn utama" id="aSimpan">${IKON('simpan')} Simpan fail projek</button><button class="btn" id="aBuka">Buka fail projek</button></div>
           <div class="baris-btn" style="margin-top:8px"><button class="btn" id="aSandar">Sandaran SEMUA projek</button><button class="btn" id="aPulih">Pulih daripada sandaran</button></div>
           <p class="nota">Fail .prefjson mengandungi semua data, tajuk, tetapan dan senarai spesies projek. Simpan salinan secara berkala.</p></div>
       </div>`;

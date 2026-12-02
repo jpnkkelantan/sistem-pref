@@ -15,7 +15,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <button id="btnMenu" class="btn-menu" aria-label="Buka menu" title="Menu">☰</button>
+    <button id="btnMenu" class="btn-menu" aria-label="Buka menu" title="Menu"><span data-ikon="menu"></span></button>
     <div class="logo">
       <img id="logoAtasNegeri" class="logo-img" alt="Logo negeri" hidden>
       <img id="logoAtasJabatan" class="logo-img" alt="Logo jabatan" hidden>
@@ -24,24 +24,24 @@
     </div>
     <div class="projek" id="namaProjek">-</div>
     <div class="status" id="statusSimpan"></div>
-    <button id="btnSimpanFail" title="Simpan projek ke fail (Ctrl+S)">💾 <span class="teks">Simpan Fail</span></button>
+    <button id="btnSimpanFail" title="Simpan projek ke fail (Ctrl+S)"><span data-ikon="simpan"></span> <span class="teks">Simpan Fail</span></button>
   </header>
   <div id="latarMenu" class="latar-menu"></div>
   <nav class="sidebar" id="sidebar">
     <div class="seksyen">Projek</div>
-    <a data-v="utama"><span class="ikon">🏠</span>Utama</a>
-    <a data-v="kawasan"><span class="ikon">🗺️</span>Maklumat Kawasan</a>
+    <a data-v="utama"><span class="ikon" data-ikon="utama"></span>Utama</a>
+    <a data-v="kawasan"><span class="ikon" data-ikon="kawasan"></span>Maklumat Kawasan</a>
     <div class="seksyen">Data</div>
-    <a data-v="data"><span class="ikon">🌳</span>Kemasukan Data</a>
-    <a data-v="semakan"><span class="ikon">✔️</span>Semakan Data <span class="lencana" id="lencanaSemak" hidden></span></a>
+    <a data-v="data"><span class="ikon" data-ikon="data"></span>Kemasukan Data</a>
+    <a data-v="semakan"><span class="ikon" data-ikon="semakan"></span>Semakan Data <span class="lencana" id="lencanaSemak" hidden></span></a>
     <div class="seksyen">Pemprosesan</div>
-    <a data-v="laporan"><span class="ikon">📄</span>Laporan Jadual 1-12</a>
-    <a data-v="sms"><span class="ikon">🪓</span>Had Tebangan (SMS)</a>
+    <a data-v="laporan"><span class="ikon" data-ikon="laporan"></span>Laporan Jadual 1-12</a>
+    <a data-v="sms"><span class="ikon" data-ikon="sms"></span>Had Tebangan (SMS)</a>
     <div class="seksyen">Rujukan</div>
-    <a data-v="spesies"><span class="ikon">📚</span>Senarai Spesies</a>
-    <a data-v="tetapan"><span class="ikon">⚙️</span>Tetapan Pengiraan</a>
-    <a data-v="alat"><span class="ikon">🧰</span>Import / Eksport / Alat</a>
-    <a data-v="bantuan"><span class="ikon">❓</span>Panduan Pengguna</a>
+    <a data-v="spesies"><span class="ikon" data-ikon="spesies"></span>Senarai Spesies</a>
+    <a data-v="tetapan"><span class="ikon" data-ikon="tetapan"></span>Tetapan Pengiraan</a>
+    <a data-v="alat"><span class="ikon" data-ikon="alat"></span>Import / Eksport / Alat</a>
+    <a data-v="bantuan"><span class="ikon" data-ikon="bantuan"></span>Panduan Pengguna</a>
   </nav>
   <main id="view"></main>
 </div>
@@ -51,6 +51,7 @@
 <script src="js/data_hsk.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/laporan.js"></script>
+<script src="js/ikon.js"></script>
 <script src="js/app.js"></script>
 <script>
   // Mod aplikasi telefon (PWA): hanya apabila dibuka melalui alamat web (http/https), bukan fail tempatan.

@@ -391,7 +391,7 @@
     const h = proj.header;
     const fld = (k, lbl, ph, type) => `<div class="medan"><label class="f">${lbl}</label><input type="${type || 'text'}" ${type === 'number' ? 'step="0.01"' : ''} data-h="${k}" value="${esc(h[k])}" placeholder="${esc(ph || '')}"></div>`;
     const F = hskFieldsHTML(h, 'Baris 3 - Hutan Simpan Kekal', 'Baris 5 - Daerah / Jajahan');
-    VIEW.innerHTML = `<h1>Maklumat Kawasan</h1><p class="sub">Maklumat ini dicetak pada kepala setiap jadual (setara fail HEADER program lama).</p>
+    VIEW.innerHTML = `<h1>Maklumat Kawasan</h1><p class="sub">Maklumat ini dicetak pada kepala setiap jadual laporan.</p>
       <div class="grid g2"><div class="kad" id="kadTajuk"><h2>Tajuk laporan</h2>
         ${fld('jabatan', 'Baris 1 - Jabatan', 'JABATAN PERHUTANAN NEGERI ...')}
         ${fld('tajuk', 'Baris 2 - Tajuk', 'INVENTORI HUTAN SEBELUM TEBANGAN (Pre-F Inventory).')}
@@ -406,7 +406,6 @@
         ${fld('ketuaPasukan', 'Ketua pasukan / pegawai', '')}
         <div class="medan"><label class="f">Faktor (kosongkan = bilangan petak inventori)</label><input type="number" step="0.01" id="faktor" value="${proj.faktor || ''}" placeholder="${proj.plots.length} (bilangan petak)">
         <div class="nota">"KIRAAN SEHEKTAR=1; FAKTOR LAIN=2". Nilai sehektar = jumlah ÷ (faktor × keluasan petak).</div></div>
-        <div class="baris-btn"><button class="btn" id="bHdrImp">Import fail HEADER lama</button><button class="btn" id="bHdrExp">Eksport fail HEADER</button></div>
       </div></div>`;
     $$('[data-h]', VIEW).forEach(i => i.addEventListener('input', () => {
       proj.header[i.dataset.h] = i.type === 'number' ? numv(i.value) : (i.type === 'date' ? i.value : i.value.toUpperCase());
@@ -415,8 +414,6 @@
     }));
     bindHskDaerah($('#kadTajuk'), (hsk, daerah) => { proj.header.hsk = hsk; proj.header.daerah = daerah; touch(); });
     $('#faktor').addEventListener('input', e => { proj.faktor = numv(e.target.value); touch(); });
-    $('#bHdrImp').onclick = async () => { const f = await pickFile('', 'windows-1252'); if (!f) return; Object.assign(proj.header, E.parseLegacyHeader(f.text)); touch(); VIEWS.kawasan(); toast('HEADER diimport.'); };
-    $('#bHdrExp').onclick = () => download('HEADER', E.exportLegacyHeader(proj.header));
   };
 
   /* =========================== KEMASUKAN DATA ========================== */

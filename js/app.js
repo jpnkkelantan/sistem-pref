@@ -893,28 +893,22 @@
   VIEWS.bantuan = function () {
     VIEW.innerHTML = `<div class="kad bantuan" style="max-width:980px">
       <h1>Panduan Pengguna Sistem PRE-F 2026</h1>
-      <p>Sistem ini menggantikan program DOS <i>Sistem Inventori Hutan Sebelum Tebangan (Pre-F)</i> Edisi 3.00 (1995) - PREF1 hingga PREF5, CEKBAR, CEKDAT, CEKGK, CEKSPC dan SELDAT - dengan satu aplikasi bergrafik untuk Windows 11, telefon dan tablet. Semua pengiraan berlaku pada peranti anda; data tidak dihantar ke mana-mana.</p>
-      <h2>1. Memulakan sistem</h2>
-      <ul><li><b>Komputer:</b> dwi-klik <code>Buka PRE-F.cmd</code> dalam folder sistem. Sistem dibuka dalam tetingkap Microsoft Edge (atau Google Chrome jika Edge tiada).</li>
-        <li>Jalankan <code>Cipta Pintasan Desktop.cmd</code> sekali untuk meletakkan ikon "Sistem PRE-F" di Desktop.</li>
-        <li><b>Telefon / tablet:</b> sistem perlu dibuka melalui alamat web (cth. GitHub Pages atau pelayan pejabat). Tekan butang <b>☰</b> di penjuru kiri atas untuk membuka menu. Dalam Chrome, pilih <i>Tambah ke skrin utama</i> untuk ikon aplikasi.</li>
-        <li>Data disimpan automatik dalam storan pelayar pada peranti itu sahaja. Tekan <kbd>Ctrl</kbd>+<kbd>S</kbd> (💾 Simpan Fail) untuk menyimpan salinan <code>.prefjson</code>, dan gunakan <b>Buka fail projek</b> untuk membukanya pada peranti atau pelayar lain.</li></ul>
-      <h2>2. Kemasukan data</h2>
+      <h2>1. Kemasukan data</h2>
       <p>Setiap petak dikenal pasti dengan <b>Garisan</b> dan <b>Petak</b>. Masukkan semua pokok dalam petak tanpa had bilangan. Kelas pokok ditentukan oleh diameter:</p>
       <table class="t" style="max-width:720px"><thead><tr><th>Kelas</th><th>Diameter</th><th>Medan yang direkod</th><th>Keluasan petak lalai</th></tr></thead><tbody>
         <tr><td><span class="kat B">≥30</span></td><td>30 cm ke atas</td><td>Spesies, diameter, bil. balak (1-5), kualiti (1-3), pepanjat</td><td>0.1 ha (50 m × 20 m)</td></tr>
         <tr><td><span class="kat S">15-30</span></td><td>15 - 29.9 cm</td><td>Spesies, diameter, kesuburan (1-3), pepanjat</td><td>0.05 ha</td></tr>
         <tr><td><span class="kat K">5-15</span></td><td>5 - 14.9 cm</td><td>Spesies, diameter, kesuburan (1-3)</td><td>0.01 ha (kesuburan)</td></tr></tbody></table>
       <p>Kekunci pantas: <kbd>Enter</kbd> ke medan seterusnya (pokok baharu ditambah automatik di hujung baris terakhir), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok, <kbd>↑</kbd>/<kbd>↓</kbd> pindah baris, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya. Taip kod spesies atau pilih daripada senarai cadangan.</p>
-      <h2>3. Kod</h2>
+      <h2>2. Kod</h2>
       <ul><li><b>Kualiti balak:</b> 1 = Balak kupas, 2 = Balak gergaji, 3 = Balak cacat.</li>
         <li><b>Kesuburan:</b> 1 = Rupa batang baik dan subur; 2 = Rupa batang baik tetapi tidak subur, atau tidak baik tetapi subur; 3 = Rosak, reput atau patah.</li>
         <li><b>Pepanjat:</b> diameter pepanjat (cm) dan kod 0 = tidak melingkari pokok lain, 1 = melingkari pokok lain.</li>
         <li><b>Resam:</b> kelas peratus kawasan petak ditumbuhi resam: 1 = 0-20%, 2 = 21-40%, 3 = 41-60%, 4 = 61-80%, 5 = 81-100%.</li></ul>
-      <h2>4. Laporan yang dijana</h2>
+      <h2>3. Laporan yang dijana</h2>
       <ul>${R.JADUAL.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
       <p>Baris Jadual 1 & 2 boleh dipilih: Kumpulan 1-9 (FPRF05), Dipterokap sahaja (FPRF05.DIP), kumpulan pasaran, atau setiap spesies (FPRF05.ALL).</p>
-      <h2>5. Formula pengiraan</h2>
+      <h2>4. Formula pengiraan</h2>
       <ul><li>Luas pangkal (m²) = π × D² / 40 000 (D dalam cm).</li>
         <li>Isipadu (m³) = luas pangkal × (bil. balak × panjang balak) × faktor bentuk; lalai 5.0 m × 0.65.</li>
         <li>Nilai sehektar = jumlah dalam kelas ÷ (faktor × luas petak kelas). Faktor = bilangan petak inventori kecuali ditetapkan lain.</li>
@@ -922,7 +916,7 @@
         <li>Pokok setara (+30-45 cm) dalam dirian tinggal = Σ bil. bersih kelas × pemberat (15-30 cm: 1/3; 30-45 cm: 1; ≥45 cm: 2).</li>
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
-      <h2>6. Format fail data lama (114 lajur)</h2>
+      <h2>5. Format fail data lama (114 lajur)</h2>
       <pre>Lajur   1-8   Kod                      Lajur  52-64  Pokok 1 (≥30): spesies(4) diameter(4, 1 t.p. tersirat) balak(1) kualiti(1) pepanjat(2) kod(1)
 Lajur   9-10  Garisan                  Lajur  65-76  Pokok 2 (≥30): spesies(4) diameter(3) balak(1) kualiti(1) pepanjat(2) kod(1)
 Lajur  11-12  Petak                    Lajur  77-87  Pokok 3 (15-30): spesies(4) diameter(3) kesuburan(1) pepanjat(2) kod(1)
@@ -931,7 +925,7 @@ Lajur  27-30  Bertam(2) Palma(2)       Lajur  99-106 Pokok 5 (5-15): spesies(4) 
 Lajur  31     Kelas resam              Lajur 107-110 Kod;  111-112 anak benih 1.5m-5cm;  113-114 anak benih 15cm-1.5m
 Lajur  32-51  Rotan 7×2, Buluh 3×2</pre>
       <p>Diameter tanpa titik perpuluhan dibaca dengan satu tempat perpuluhan tersirat (cth. <code>452</code> = 45.2 cm), sama seperti format FORTRAN asal.</p>
-      <h2>7. Perkara yang perlu disahkan</h2>
+      <h2>6. Perkara yang perlu disahkan</h2>
       <p>Sebahagian parameter tidak tersimpan dalam fail sokongan asal (ditulis terus dalam kod program) dan telah ditetapkan berdasarkan analisis output lama. Sebelum penggunaan rasmi, proses satu fail data lama yang sudah ada output PREF1-PREF5 dan bandingkan. Item yang perlu disahkan ditandakan <span class="tag amaran">sahkan</span> dalam Tetapan: keluasan petak bertam/palma/rotan/buluh/anak benih, dan turutan kod bil. balak / kualiti dalam fail lama.</p>
     </div>`;
   };

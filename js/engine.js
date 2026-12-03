@@ -41,8 +41,8 @@
     hadDamarMaks: 90, hadDamarMin: 50, hadBukanMin: 45, bezaMin: 5, langkah: 5,
     // Kriteria cadangan SMS (boleh diubah)
     // HBT minimum kekal seperti sistem asal: damar 50 cm, bukan damar 45 cm (BAB 17 terkini: 65/55 - boleh diubah di halaman SMS).
-    // Isipadu bersih ekonomik 28 m³/ha; 32 pokok setara/ha; Jadual 4 tidak digunapakai lagi (BAB 17).
-    kriteria: { setaraMin: 32, jadual: 3, semakPeratusDamar: true, isipaduMin: 28, isipaduMaks: 0, hbtMinDamar: 50, hbtMinBukan: 45 },
+    // Isipadu minimum kekal asal (0 = tiada had; BAB 17: 28 m³/ha boleh diisi di halaman SMS). 32 pokok setara/ha.
+    kriteria: { setaraMin: 32, jadual: 3, semakPeratusDamar: true, isipaduMin: 0, isipaduMaks: 0, hbtMinDamar: 50, hbtMinBukan: 45 },
 
     // Jadual 5: Pepanjat (FPRF06)
     kelasPokokPepanjat: [[15, 30], [30, 45], [45, 999]],

@@ -790,9 +790,9 @@
   VIEWS.sms = function () {
     const sett = S(); const cr = sett.kriteria;
     const ctx = E.context(proj, { filter: st.lap.filter });
-    if (!ctx.nPlots) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="kad kosong">Tiada data untuk diproses.</div>'; return; }
+    if (!ctx.nPlots) { VIEW.innerHTML = '<h1>Had Batas Tebangan (SMS)</h1><div class="kad kosong">Tiada data untuk diproses.</div>'; return; }
     const stand = E.computeStand(ctx); const res = E.computeCuttingOptions(ctx, stand); const key = res.jadualKriteria;
-    if (!res.options.length) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="makluman amaran">Tiada opsyen had tebangan dijana.</div>'; return; }
+    if (!res.options.length) { VIEW.innerHTML = '<h1>Had Batas Tebangan (SMS)</h1><div class="makluman amaran">Tiada opsyen had tebangan dijana.</div>'; return; }
     const b = res.best; const sel = res.options.find(o => st.smsPilih && o.ld === st.smsPilih[0] && o.lb === st.smsPilih[1]) || b;
     const pass = res.options.filter(o => o.lulus).length;
     const detail = o => o ? `<table class="t"><tbody>
@@ -803,7 +803,7 @@
         <tr><td>Dirian tinggal setara (+30-45cm) - Jadual 3</td><td class="n">${f2(o.j3.t)} /ha (damar ${f2(o.j3.pct)}%)</td></tr>
         <tr><td>Dirian tinggal setara (+30-45cm) - Jadual 4</td><td class="n">${f2(o.j4.t)} /ha (damar ${f2(o.j4.pct)}%)</td></tr>
         <tr><td>Status kriteria</td><td class="n">${o.lulus ? '<span class="tag ok">Memenuhi semua kriteria</span>' : o.sebab.map(s => `<div><span class="tag ralat">✗</span> ${esc(s)}</div>`).join('')}</td></tr></tbody></table>` : '';
-    VIEW.innerHTML = `${sepandukData()}<h1>Penentuan Had Tebangan (SMS)</h1><p class="sub">Analisis opsyen had tebangan berdasarkan Jadual 3 & 4.</p>
+    VIEW.innerHTML = `${sepandukData()}<h1>Penentuan Had Batas Tebangan (SMS)</h1><p class="sub">Analisis opsyen had batas tebangan berdasarkan Jadual 3 & 4.</p>
       <div class="grid g2">
         <div class="kad"><h2>Kriteria cadangan</h2>
           <div class="grid g2" style="gap:10px">

@@ -211,7 +211,7 @@
         <button class="btn" data-go="sms">${IKON('sms')} Had Batas Tebangan</button>
       </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import kad banci (Excel), atau buka fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
-        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import kad banci (Excel)</button>
+        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import Kad Banci</button>
         <button class="btn" id="bBukaFail">Import fail</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
@@ -365,7 +365,7 @@
     const sudahAda = proj ? res.plots.filter(n => proj.plots.some(x => x.g === n.g && x.p === n.p)) : [];
     if (mode === 'tambah' && sudahAda.length) mode = 'kemaskini';
     if (!senyap) {
-      const ok = await modal('Import kad banci (Excel)', `
+      const ok = await modal('Import Kad Banci', `
         <p><b>${files.length}</b> fail, <b>${res.kad}</b> kad: <b>${res.plots.length}</b> petak, <b>${nPokok}</b> pokok, <b>${nAb}</b> rekod anak benih.</p>
         <div class="nota" style="margin-bottom:8px">${res.plots.map(p => `Garisan ${p.g} Petak ${p.p} (${p.pokok.length} pokok)`).slice(0, 8).join(' · ')}${res.plots.length > 8 ? ' …' : ''}</div>
         ${amaran.length ? `<div class="makluman amaran">${amaran.slice(0, 6).map(esc).join('<br>')}${amaran.length > 6 ? `<br>… dan ${amaran.length - 6} lagi` : ''}</div>` : ''}
@@ -754,7 +754,7 @@
   }
   VIEWS.laporan = function () {
     const L = st.lap;
-    VIEW.innerHTML = `${sepandukData()}<div class="tiada-cetak"><h1>Laporan Jadual 1 - 12</h1><p class="sub">Menggantikan PREF1 - PREF5. Laporan boleh dicetak terus, disimpan sebagai PDF (pilih "Microsoft Print to PDF" / "Save as PDF") atau dieksport ke Excel.</p>
+    VIEW.innerHTML = `${sepandukData()}<div class="tiada-cetak"><h1>Laporan Jadual 1 - 12</h1><p class="sub">Laporan boleh dicetak terus, disimpan sebagai PDF (pilih "Microsoft Print to PDF" / "Save as PDF") atau dieksport ke Excel.</p>
       <div class="kad"><div class="baris-btn" style="margin-bottom:8px"><b>Jadual:</b>
         ${R.JADUAL.map(j => `<label title="${esc(j.nama)}"><input type="checkbox" class="cbJ" value="${j.id}" ${L.jadual.indexOf(j.id) >= 0 ? 'checked' : ''}> ${j.id}</label>`).join(' ')}
         <button class="btn kecil" id="bJSemua">Semua</button><button class="btn kecil" id="bJ14">1-4</button><button class="btn kecil" id="bJ512">5-12</button></div>
@@ -951,7 +951,7 @@
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Kad banci (Excel)</h2>
-      <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh diimport terus melalui <b>Import kad banci (Excel)</b> di halaman Utama. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
+      <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh diimport terus melalui <b>Import Kad Banci</b> di halaman Utama. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
       <h2>6. Saiz petak inventori (BAB 17, Jadual 17.4)</h2>
       <table class="t" style="max-width:720px"><thead><tr><th>Petak</th><th>Ukuran</th><th>Keluasan</th><th>Yang dibanci</th></tr></thead><tbody>
         <tr><td>Utama</td><td>50 m × 20 m</td><td>0.1 ha</td><td>Pokok ≥30 cm, pepanjat, bertam, palma, resam, rotan, buluh</td></tr>

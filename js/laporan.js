@@ -77,7 +77,7 @@
       `<table class="r"><thead><tr><th rowspan="2">KUMPULAN SPESIES</th><th rowspan="2">UKURAN</th><th colspan="${K}">KELAS DIAMETER (cm)</th>${kumulatif ? '' : '<th rowspan="2">JUMLAH</th>'}</tr>
        <tr>${labels.map(l => `<th>${l}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>` +
       (warn.length ? `<div class="catatan"><b>Amaran:</b> ${warn.join(' ')}</div>` : '') +
-      `<div class="catatan">Isipadu = Luas pangkal × (bil. balak × ${S.panjangBalak} m) × ${S.faktorBentuk}. Bil. bersih & isipadu bersih menggunakan faktor kelas dalam Tetapan.</div>`);
+      `<div class="catatan">Isipadu = Luas pangkal × (bil. balak × ${S.panjangBalak} m) × ${S.faktorBentuk}. Bil. bersih & isipadu bersih menggunakan faktor bersih mengikut kelas diameter.</div>`);
   }
 
   /* ---------------- Jadual 3 & 4 ---------------- */
@@ -103,7 +103,7 @@
         <tr><th>DAMAR</th><th>BUKAN DAMAR</th><th>DAMAR</th><th>BUKAN DAMAR</th><th>JUMLAH</th><th>DAMAR</th><th>BUKAN DAMAR</th><th>JUMLAH</th><th>% DAMAR</th>
             <th>DAMAR</th><th>BUKAN DAMAR</th><th>JUMLAH</th><th>% DAMAR</th></tr></thead><tbody>${body}</tbody></table>
        <div class="catatan"><b>NOTA :</b> Peratus KAUM DAMAR yang berdiameter +30 cm. dalam dirian asal = <b>${f2(res.pctDamarAsal)} %</b></div>
-       ${useForCriteria ? `<div class="catatan">Baris berwarna hijau memenuhi kriteria SMS dalam Tetapan; ★ = cadangan (isipadu bersih tertinggi yang memenuhi kriteria). Keputusan muktamad tertakluk kepada pegawai yang bertanggungjawab.</div>` : ''}`);
+       ${useForCriteria ? `<div class="catatan">Baris berwarna hijau memenuhi kriteria SMS; ★ = cadangan (isipadu bersih tertinggi yang memenuhi kriteria). Keputusan muktamad tertakluk kepada pegawai yang bertanggungjawab.</div>` : ''}`);
   }
 
   /* ---------------- Jadual 5 : Pepanjat ---------------- */
@@ -157,7 +157,7 @@
       `<table class="r" style="max-width:560px"><thead><tr><th>RINGKASAN</th><th>BERTAM</th><th>PALMA</th></tr></thead><tbody>
         <tr><td class="l">JUMLAH RUMPUN</td>${td(fi(u.bertam))}${td(fi(u.palma))}</tr>
         <tr><td class="l">RUMPUN SEHEKTAR</td>${td(f2(ph(u.bertam, S.luasBertamPalma)))}${td(f2(ph(u.palma, S.luasBertamPalma)))}</tr></tbody></table>
-       <div class="catatan">Keluasan petak bertam/palma: ${S.luasBertamPalma} ha (boleh diubah dalam Tetapan).</div>`, 8);
+       <div class="catatan">Keluasan petak bertam/palma: ${S.luasBertamPalma} ha.</div>`, 8);
     if (which === 9) {
       const tot = u.resam.reduce((a, b) => a + b, 0); const n = u.nPlots;
       return k('JADUAL 9 : RINGKASAN RESAM', '(Bilangan Petak serta Peratus Kawasan Yang Ditumbuhi Resam).',
@@ -173,7 +173,7 @@
           <tr>${E.ROTAN.map(n => `<th>${n}</th>`).join('')}<th>JUMLAH</th>${E.BULUH.map(n => `<th>${n}</th>`).join('')}<th>JUMLAH</th></tr></thead><tbody>
           <tr><td class="l">BILANGAN</td>${vals.map(v => td(fi(v))).join('')}${valsB.map(v => td(fi(v))).join('')}</tr>
           <tr><td class="l">SEHEKTAR</td>${vals.map(v => td(f2(ph(v, S.luasRotanBuluh)))).join('')}${valsB.map(v => td(f2(ph(v, S.luasRotanBuluh)))).join('')}</tr></tbody></table>
-         <div class="catatan">Keluasan petak rotan/buluh: ${S.luasRotanBuluh} ha (boleh diubah dalam Tetapan).</div>`, 10);
+         <div class="catatan">Keluasan petak rotan/buluh: ${S.luasRotanBuluh} ha.</div>`, 10);
     }
     if (which === 11) {
       let body = ''; const tot = [0, 0, 0], totH = [0, 0, 0];
@@ -193,7 +193,7 @@
       return k('JADUAL 12 : RINGKASAN ANAK BENIH', 'Jumlah Bilangan dan Bilangan Sehektar.',
         `<table class="r" style="max-width:700px"><thead><tr><th>KELAS ANAK BENIH</th><th>JUMLAH BILANGAN</th><th>BIL. SEHEKTAR</th></tr></thead><tbody>
           ${E.ANAK_BENIH.map((n, i) => `<tr><td class="l">${n}</td>${td(fi(u.ab[i]))}${td(f2(ph(u.ab[i], S.luasAnakBenih[i])))}</tr>`).join('')}</tbody></table>
-         <div class="catatan">Keluasan sub-petak anak benih: ${S.luasAnakBenih.join(' ha / ')} ha (boleh diubah dalam Tetapan).</div>`, 12);
+         <div class="catatan">Keluasan petak anak pokok / anak benih: ${S.luasAnakBenih.join(' ha / ')} ha.</div>`, 12);
     }
     return '';
   }

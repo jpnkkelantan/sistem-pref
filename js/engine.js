@@ -87,13 +87,11 @@
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
   const int = v => { const n = parseInt(v, 10); return isFinite(n) ? n : 0; };
 
+  // Tetapan pengiraan dikunci kepada nilai lalai yang telah disahkan (sama untuk semua projek).
+  // Hanya kriteria cadangan had tebangan (halaman SMS) diambil daripada projek.
   function mergeSettings(s) {
     const out = clone(DEFAULT_SETTINGS);
-    if (!s) return out;
-    for (const k in s) {
-      if (k === 'kriteria') out.kriteria = Object.assign(out.kriteria, s.kriteria);
-      else if (s[k] !== undefined && s[k] !== null) out[k] = clone(s[k]);
-    }
+    if (s && s.kriteria) out.kriteria = Object.assign(out.kriteria, s.kriteria);
     return out;
   }
 

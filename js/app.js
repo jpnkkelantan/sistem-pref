@@ -792,7 +792,7 @@
     const ctx = E.context(proj, { filter: st.lap.filter });
     if (!ctx.nPlots) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="kad kosong">Tiada data untuk diproses.</div>'; return; }
     const stand = E.computeStand(ctx); const res = E.computeCuttingOptions(ctx, stand); const key = res.jadualKriteria;
-    if (!res.options.length) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="makluman amaran">Tiada opsyen had tebangan dijana. Semak had damar / bukan damar dalam Tetapan Pengiraan.</div>'; return; }
+    if (!res.options.length) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="makluman amaran">Tiada opsyen had tebangan dijana.</div>'; return; }
     const b = res.best; const sel = res.options.find(o => st.smsPilih && o.ld === st.smsPilih[0] && o.lb === st.smsPilih[1]) || b;
     const pass = res.options.filter(o => o.lulus).length;
     const detail = o => o ? `<table class="t"><tbody>
@@ -815,7 +815,7 @@
             <div><label class="f">Isipadu bersih maksimum (m³/ha, 0 = tiada)</label><input type="number" step="1" id="kVolMaks" value="${cr.isipaduMaks || 0}"></div>
           </div>
           <label style="display:block;margin-top:10px"><input type="checkbox" id="kDamar" ${cr.semakPeratusDamar ? 'checked' : ''}> % damar dalam dirian tinggal tidak kurang daripada % damar dirian asal (<b>${f2(res.pctDamarAsal)}%</b>)</label>
-          <p class="nota">Opsyen dijana: damar +${sett.hadDamarMaks} hingga +${sett.hadDamarMin} cm, bukan damar sekurang-kurangnya ${sett.bezaMin} cm lebih rendah dan tidak kurang daripada +${sett.hadBukanMin} cm (ubah di Tetapan). <b>${pass}</b> daripada ${res.options.length} opsyen memenuhi kriteria.</p>
+          <p class="nota">Opsyen dijana: damar +${sett.hadDamarMaks} hingga +${sett.hadDamarMin} cm, bukan damar sekurang-kurangnya ${sett.bezaMin} cm lebih rendah dan tidak kurang daripada +${sett.hadBukanMin} cm. <b>${pass}</b> daripada ${res.options.length} opsyen memenuhi kriteria.</p>
         </div>
         <div class="kad" style="${b ? 'border-color:#e0a800' : ''}"><h2>${sel === b && b ? '★ Cadangan had tebangan' : (sel ? 'Opsyen dipilih' : 'Cadangan')}</h2>
           ${sel ? detail(sel) : `<div class="makluman amaran">Tiada opsyen memenuhi semua kriteria. Semak semula data atau kriteria. Opsyen dengan dirian tinggal tertinggi: Damar +${res.options.slice().sort((x, y) => y[key].t - x[key].t)[0].ld} / Bukan damar +${res.options.slice().sort((x, y) => y[key].t - x[key].t)[0].lb}.</div>`}
@@ -889,16 +889,16 @@
 
   /* ============================== TETAPAN ============================== */
   VIEWS.tetapan = function () {
-    const s = S(); const D = E.DEFAULT_SETTINGS;
-    const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" step="${step || 'any'}" data-s="${k}" value="${s[k]}">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
-    const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" data-sa="${k}" value="${esc(JSON.stringify(s[k]))}">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
+    // Paparan sahaja: semua nilai telah disahkan dan dikunci (tidak boleh diubah oleh pengguna)
+    const s = S();
+    const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" value="${s[k]}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
+    const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" value="${esc(JSON.stringify(s[k]))}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
     VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
-      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F (BAB 17, Jadual 17.4): petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha.</div>
+      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F (BAB 17, Jadual 17.4): petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha. <b>Nilai dikunci dan tidak boleh diubah.</b></div>
       <div class="kad"><h2>Kelas diameter (Jadual 1 - 4)</h2>
         <div style="overflow-x:auto"><table class="t" id="tbKelas"><thead><tr><th>#</th><th>Had bawah (cm)</th><th>Had atas (cm)</th><th>Luas petak (ha)</th><th>Faktor bil. bersih</th><th>Faktor isipadu bersih</th><th>Pemberat setara</th><th>Bil. balak lalai</th></tr></thead><tbody>
-        ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" step="any" data-k="${i}" data-j="${j}" value="${v}" style="width:90px"></td>`).join('')}</tr>`).join('')}
+        ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" value="${v}" readonly tabindex="-1" class="kunci" style="width:90px"></td>`).join('')}</tr>`).join('')}
         </tbody></table></div>
-        <div class="baris-btn" style="margin-top:8px"><button class="btn kecil" id="bKelasTambah">+ Kelas</button><button class="btn kecil" id="bKelasBuang">− Buang kelas terakhir</button></div>
         <p class="nota">Pemberat setara: bilangan pokok bersih dalam kelas didarab pemberat untuk mendapat "pokok setara +30-45 cm" dalam dirian tinggal (15-30 cm = 1/3, 30-45 cm = 1, ≥45 cm = 2; disahkan dengan output asal). Bil. balak lalai digunakan apabila bilangan balak tidak direkod.</p></div>
       <div class="grid g2">
         <div class="kad"><h2>Isipadu & opsyen had tebangan</h2>
@@ -907,7 +907,7 @@
           ${n('batasDirianTinggal', 'Diameter minimum dirian tinggal Jadual 3 (cm)', 1)}
           <div class="grid g2" style="gap:10px">${n('hadDamarMaks', 'Had damar tertinggi (cm)', 5)}${n('hadDamarMin', 'Had damar terendah (cm)', 5)}${n('hadBukanMin', 'Had bukan damar terendah (cm)', 5)}${n('bezaMin', 'Beza minimum damar - bukan damar (cm)', 5)}</div>
           ${n('langkah', 'Langkah opsyen (cm)', 1)}
-          <label><input type="checkbox" id="sBundar" ${s.bundarSerasi ? 'checked' : ''}> Pembundaran serasi program asal (nilai kumulatif dibundarkan 2 t.p. sebelum Jadual 3 & 4)</label>
+          <label><input type="checkbox" ${s.bundarSerasi ? 'checked' : ''} disabled> Pembundaran serasi program asal (nilai kumulatif dibundarkan 2 t.p. sebelum Jadual 3 & 4)</label>
         </div>
         <div class="kad"><h2>Jadual 5 - 12</h2>
           ${arr('kelasPokokPepanjat', 'Kelas diameter pokok - pepanjat [[bawah,atas],…]')}
@@ -920,23 +920,7 @@
           ${arr('kelasSubur', 'Kelas diameter kesuburan')}
           ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas', '5-15 cm: petak ketiga 10 m × 10 m; 15-30 cm: petak kedua (subpetak A) 25 m × 20 m.')}
           ${arr('luasAnakBenih', 'Luas petak anak pokok / anak benih (ha) [1.5m-5cm, 15cm-1.5m]', 'Anak pokok (>1.5 m tinggi - 5 cm): petak keempat 5 m × 5 m; anak benih (15 cm - 1.5 m tinggi): petak kelima 2 m × 2 m.')}
-        </div></div>
-      <div class="baris-btn"><button class="btn utama" id="bSimpanTetapan">Simpan tetapan</button><button class="btn bahaya" id="bResetTetapan">Set semula ke nilai lalai</button></div>`;
-    $('#bKelasTambah').onclick = () => { const x = collect(); const last = x.kelas[x.kelas.length - 1]; x.kelas.push([last[1], last[1] + 5]); ['luasKelas', 'faktorBilBersih', 'faktorIsipaduBersih', 'setara', 'balakLalai'].forEach(k => x[k].push(x[k][x[k].length - 1])); proj.settings = x; touch(); VIEWS.tetapan(); };
-    $('#bKelasBuang').onclick = () => { const x = collect(); if (x.kelas.length < 3) return; ['kelas', 'luasKelas', 'faktorBilBersih', 'faktorIsipaduBersih', 'setara', 'balakLalai'].forEach(k => x[k].pop()); proj.settings = x; touch(); VIEWS.tetapan(); };
-    function collect() {
-      const x = S();
-      $$('[data-s]', VIEW).forEach(i => x[i.dataset.s] = numv(i.value));
-      $$('[data-sa]', VIEW).forEach(i => { try { x[i.dataset.sa] = JSON.parse(i.value); } catch (e) { throw new Error('Format tidak sah: ' + i.dataset.sa); } });
-      const rows = {}; $$('#tbKelas input', VIEW).forEach(i => { (rows[i.dataset.k] = rows[i.dataset.k] || [])[+i.dataset.j] = numv(i.value); });
-      const R2 = Object.keys(rows).sort((a, b) => a - b).map(k => rows[k]);
-      x.kelas = R2.map(r => [r[0], r[1]]); x.luasKelas = R2.map(r => r[2]); x.faktorBilBersih = R2.map(r => r[3]); x.faktorIsipaduBersih = R2.map(r => r[4]);
-      x.setara = R2.map(r => Math.abs(r[5] - 0.3333) < 0.001 ? 1 / 3 : r[5]); x.balakLalai = R2.map(r => r[6]);
-      x.bundarSerasi = $('#sBundar').checked;      return x;
-    }
-    $('#bSimpanTetapan').onclick = () => { try { proj.settings = collect(); touch(true); toast('Tetapan disimpan.'); } catch (e) { toast(e.message, true); } };
-    $('#bResetTetapan').onclick = async () => { if (await confirmBox('Set semula tetapan', 'Kembalikan semua tetapan pengiraan ke nilai lalai program asal?')) { proj.settings = null; touch(true); VIEWS.tetapan(); toast('Tetapan lalai dipulihkan.'); } };
-    void D;
+        </div></div>`;
   };
 
   /* =============================== BANTUAN ============================= */

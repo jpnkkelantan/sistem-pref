@@ -893,7 +893,7 @@
     const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" step="${step || 'any'}" data-s="${k}" value="${s[k]}">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
     const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" data-sa="${k}" value="${esc(JSON.stringify(s[k]))}">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
     VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
-      <div class="makluman info">Nilai lalai diambil terus daripada fail sokongan program PRE-F. Item bertanda <span class="tag amaran">sahkan</span> tidak dapat ditentukan - sila sahkan dengan manual Pre-F atau output lama sebelum digunakan secara rasmi.</div>
+      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F (BAB 17, Jadual 17.4): petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha.</div>
       <div class="kad"><h2>Kelas diameter (Jadual 1 - 4)</h2>
         <div style="overflow-x:auto"><table class="t" id="tbKelas"><thead><tr><th>#</th><th>Had bawah (cm)</th><th>Had atas (cm)</th><th>Luas petak (ha)</th><th>Faktor bil. bersih</th><th>Faktor isipadu bersih</th><th>Pemberat setara</th><th>Bil. balak lalai</th></tr></thead><tbody>
         ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" step="any" data-k="${i}" data-j="${j}" value="${v}" style="width:90px"></td>`).join('')}</tr>`).join('')}
@@ -912,14 +912,14 @@
         <div class="kad"><h2>Jadual 5 - 12</h2>
           ${arr('kelasPokokPepanjat', 'Kelas diameter pokok - pepanjat [[bawah,atas],…]')}
           ${arr('kelasPepanjat', 'Kelas diameter pepanjat [[bawah,atas],…]')}
-          ${n('luasPepanjat', 'Luas petak pepanjat (ha)', 0.01, 'Disahkan 0.1 ha dengan output asal (FILE12).')}
+          ${n('luasPepanjat', 'Luas petak pepanjat (ha)', 0.01, 'Pokok ≥30 cm (petak utama) dan pokok 15-30 cm (subpetak A + B) = 0.1 ha. Disahkan dengan output asal (FILE12).')}
           ${arr('kelasBalak', 'Kelas diameter Jadual 6 & 7')}
-          ${n('luasBalak', 'Luas petak Jadual 6 & 7 (ha)', 0.01, 'Disahkan 0.1 ha dengan output asal (FILE13/FILE14).')}
-          ${n('luasBertamPalma', 'Luas petak bertam & palma (ha) <span class="tag amaran">sahkan</span>', 0.0001)}
-          ${n('luasRotanBuluh', 'Luas petak rotan & buluh (ha) <span class="tag amaran">sahkan</span>', 0.0001)}
+          ${n('luasBalak', 'Luas petak Jadual 6 & 7 (ha)', 0.01, 'Petak utama 50 m × 20 m. Disahkan dengan output asal (FILE13/FILE14).')}
+          ${n('luasBertamPalma', 'Luas petak bertam & palma (ha)', 0.0001, 'Dibanci dalam petak utama 50 m × 20 m (BAB 17).')}
+          ${n('luasRotanBuluh', 'Luas petak rotan & buluh (ha)', 0.0001, 'Dibanci dalam petak utama 50 m × 20 m (BAB 17).')}
           ${arr('kelasSubur', 'Kelas diameter kesuburan (FPRF09)')}
-          ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas (FPRF09)')}
-          ${arr('luasAnakBenih', 'Luas sub-petak anak benih (ha) [1.5m-5cm, 15cm-1.5m] <span class="tag amaran">sahkan</span>')}
+          ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas (FPRF09)', '5-15 cm: petak ketiga 10 m × 10 m; 15-30 cm: petak kedua (subpetak A) 25 m × 20 m.')}
+          ${arr('luasAnakBenih', 'Luas petak anak pokok / anak benih (ha) [1.5m-5cm, 15cm-1.5m]', 'Anak pokok (>1.5 m tinggi - 5 cm): petak keempat 5 m × 5 m; anak benih (15 cm - 1.5 m tinggi): petak kelima 2 m × 2 m (BAB 17).')}
         </div></div>
       <div class="baris-btn"><button class="btn utama" id="bSimpanTetapan">Simpan tetapan</button><button class="btn bahaya" id="bResetTetapan">Set semula ke nilai lalai</button></div>`;
     $('#bKelasTambah').onclick = () => { const x = collect(); const last = x.kelas[x.kelas.length - 1]; x.kelas.push([last[1], last[1] + 5]); ['luasKelas', 'faktorBilBersih', 'faktorIsipaduBersih', 'setara', 'balakLalai'].forEach(k => x[k].push(x[k][x[k].length - 1])); proj.settings = x; touch(); VIEWS.tetapan(); };
@@ -968,8 +968,14 @@
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Kad banci (Excel)</h2>
       <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh diimport terus melalui <b>Import kad banci (Excel)</b> di halaman Utama. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
-      <h2>6. Perkara yang perlu disahkan</h2>
-      <p>Sebahagian parameter tidak tersimpan dalam fail sokongan asal (ditulis terus dalam kod program) dan telah ditetapkan berdasarkan analisis output lama. Item yang perlu disahkan ditandakan <span class="tag amaran">sahkan</span> dalam Tetapan: keluasan petak bertam/palma/rotan/buluh/anak benih.</p>
+      <h2>6. Saiz petak inventori (BAB 17, Jadual 17.4)</h2>
+      <table class="t" style="max-width:720px"><thead><tr><th>Petak</th><th>Ukuran</th><th>Keluasan</th><th>Yang dibanci</th></tr></thead><tbody>
+        <tr><td>Utama</td><td>50 m × 20 m</td><td>0.1 ha</td><td>Pokok ≥30 cm, pepanjat, bertam, palma, resam, rotan, buluh</td></tr>
+        <tr><td>Kedua (subpetak A)</td><td>25 m × 20 m</td><td>0.05 ha</td><td>Pokok 15-30 cm dan pepanjatnya</td></tr>
+        <tr><td>Kedua (subpetak B)</td><td>25 m × 20 m</td><td>0.05 ha</td><td>Pokok 15-30 cm yang dilingkari pepanjat sahaja</td></tr>
+        <tr><td>Ketiga</td><td>10 m × 10 m</td><td>0.01 ha</td><td>Pokok 5-15 cm (kayu jaras kecil)</td></tr>
+        <tr><td>Keempat</td><td>5 m × 5 m</td><td>0.0025 ha</td><td>Anak pokok (>1.5 m tinggi - 5 cm)</td></tr>
+        <tr><td>Kelima</td><td>2 m × 2 m</td><td>0.0004 ha</td><td>Anak benih (15 cm - 1.5 m tinggi)</td></tr></tbody></table>
     </div>`;
   };
 

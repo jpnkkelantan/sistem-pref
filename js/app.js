@@ -212,13 +212,13 @@
       </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import fail data PRE-F lama, atau buka fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
         <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import kad banci (Excel)</button><button class="btn" id="bImportLama">Import fail data lama</button>
-        <button class="btn" id="bBukaFail">Buka fail projek (.prefjson)</button><button class="btn" id="bContoh">Muat data contoh</button></div>
+        <button class="btn" id="bBukaFail">Buka fail projek / sandaran</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
             <td>${new Date(p.kemaskini).toLocaleString('ms-MY')}</td><td style="text-align:right;white-space:nowrap">
             <button class="btn kecil" data-buka="${p.id}">Buka</button> <button class="btn kecil" data-salin="${p.id}">Salin</button> <button class="btn kecil bahaya" data-padam="${p.id}">Padam</button></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="kosong">Belum ada projek.</div>'}
-        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan fail sebagai sandaran atau untuk dipindahkan ke peranti lain.</p>
+        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua projek</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Buka fail projek / sandaran</b>, termasuk di peranti lain.</p>
       </div>
       <div class="kad"><h2>Aliran kerja</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.9">
@@ -233,6 +233,7 @@
     $('#bImportLama').onclick = () => importLegacyFlow('baru');
     $('#bImportKad').onclick = () => importKadFlow(proj ? 'kemaskini' : 'baru');
     $('#bBukaFail').onclick = openProjectFile;
+    $('#bSandar').onclick = backupAllProjects;
     $('#bContoh').onclick = loadSample;
     $$('[data-buka]', VIEW).forEach(b => b.onclick = () => { if (openProject(b.dataset.buka)) { toast('Projek dibuka.'); go('utama'); } });
     $$('[data-salin]', VIEW).forEach(b => b.onclick = () => {
@@ -327,6 +328,14 @@
     if (failKad.length) { await importKadFlow('tambah', failKad, true); return; }
     go('data');
   }
+  // Sandaran semua projek dalam satu fail (.prefjson, format PREF-2026-SANDARAN)
+  function backupAllProjects() {
+    saveNow();
+    const all = listProjects().map(x => { try { return JSON.parse(localStorage.getItem(LSP(x.id))); } catch (e) { return null; } }).filter(Boolean);
+    if (!all.length) { toast('Tiada projek untuk disandarkan.', true); return; }
+    const d = new Date(); download(`PREF_sandaran_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.prefjson`, JSON.stringify({ format: 'PREF-2026-SANDARAN', projek: all }), 'application/json');
+  }
+
   async function openProjectFile() {
     // tiada penapis jenis fail: telefon Android tidak mengenali sambungan .prefjson
     const f = await pickFile(''); if (!f) return;
@@ -507,7 +516,7 @@
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
           <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Import kad banci Excel (.xlsx)">${IKON('jadual')} Import Excel</button></div>
         </div><div class="isi" id="senaraiPetak">${listHTML(errPlots)}</div></div>
-        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau import fail data lama di menu Import / Eksport.</div>'}</div></div>
+        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau import kad banci / fail data lama di halaman Utama.</div>'}</div></div>
       <datalist id="dlSpesies">${SI.species.map(s => `<option value="${s.k}" label="${esc(SI.names[s.n] || '')}">`).join('')}</datalist>`;
     $('#cariPetak').addEventListener('input', e => { st.cariPetak = e.target.value; $('#senaraiPetak').innerHTML = listHTML(errPlots); });
     $('#senaraiPetak').addEventListener('click', e => {
@@ -965,56 +974,6 @@
     $('#bSimpanTetapan').onclick = () => { try { proj.settings = collect(); touch(true); toast('Tetapan disimpan.'); } catch (e) { toast(e.message, true); } };
     $('#bResetTetapan').onclick = async () => { if (await confirmBox('Set semula tetapan', 'Kembalikan semua tetapan pengiraan ke nilai lalai program asal?')) { proj.settings = null; touch(true); VIEWS.tetapan(); toast('Tetapan lalai dipulihkan.'); } };
     void D;
-  };
-
-  /* ================================ ALAT ================================ */
-  VIEWS.alat = function () {
-    VIEW.innerHTML = `<h1>Import / Eksport / Alat</h1><p class="sub">Keserasian dengan fail data program PRE-F lama (format 114 lajur) dan alat semakan.</p>
-      <div class="grid g2">
-        <div class="kad"><h2>Import kad banci (Excel)</h2><p class="nota">Kad Inventori Hutan Sebelum Tebangan (Pre-F), Lampiran 4, yang ditaip dalam Excel (.xlsx). Garisan, petak, pokok, pepanjat, tumbuhan bawah dan anak benih diisi automatik. Boleh pilih beberapa fail sekali gus; setiap lembaran / kad dibaca.</p>
-          <div class="baris-btn"><button class="btn utama" id="aKadBaru">Import sebagai projek baharu</button><button class="btn" id="aKadTambah">Kemas kini / tambah ke projek semasa</button></div></div>
-        <div class="kad"><h2>Import fail data PRE-F lama</h2><p class="nota">Fail teks berformat tetap 114 lajur (seperti yang diproses oleh PREF1.EXE). Baris berturutan dengan garisan & petak yang sama digabungkan menjadi satu petak.</p>
-          <div class="baris-btn"><button class="btn utama" id="aImpBaru">Import sebagai projek baharu</button><button class="btn" id="aImpTambah">Tambah ke projek semasa</button><button class="btn" id="aImpGanti">Ganti data projek semasa</button></div></div>
-        <div class="kad"><h2>Eksport ke format lama</h2><p class="nota">Menjana fail data 114 lajur yang boleh dibaca oleh program PRE-F lama. Gunakan "Pilih data" untuk menjana fail BELOK (SELDAT).</p>
-          <div class="laporan-kawalan">${filterControls('xf')}<div><label class="f">Nama fail output</label><input type="text" id="xNama" value="${esc(proj.header.namaFail || 'DATA')}"></div></div>
-          <div class="baris-btn" style="margin-top:10px"><button class="btn utama" id="aExpLama">Eksport fail data</button><button class="btn" id="aExpHdr">Eksport HEADER</button></div></div>
-        <div class="kad"><h2>Banding dua fail data (CEKDAT)</h2><p class="nota">Untuk kemasukan data berganda: bandingkan dua fail yang ditaip oleh dua orang berbeza dan senaraikan baris & lajur yang berbeza.</p>
-          <div class="baris-btn"><button class="btn" id="aCek1">Pilih DATA 1</button><span id="aCek1n" class="nota">-</span><button class="btn" id="aCek2">Pilih DATA 2</button><span id="aCek2n" class="nota">-</span><button class="btn utama" id="aCekGo" disabled>Banding</button></div>
-          <div id="aCekOut" style="margin-top:10px"></div></div>
-        <div class="kad"><h2>Sandaran & fail projek</h2>
-          <div class="baris-btn"><button class="btn utama" id="aSimpan">${IKON('simpan')} Simpan fail projek</button><button class="btn" id="aBuka">Buka fail projek</button></div>
-          <div class="baris-btn" style="margin-top:8px"><button class="btn" id="aSandar">Sandaran SEMUA projek</button><button class="btn" id="aPulih">Pulih daripada sandaran</button></div>
-          <p class="nota">Fail .prefjson mengandungi semua data, tajuk, tetapan dan senarai spesies projek. Simpan salinan secara berkala.</p></div>
-      </div>`;
-    $('#aKadBaru').onclick = () => importKadFlow('baru'); $('#aKadTambah').onclick = () => importKadFlow('kemaskini');
-    $('#aImpBaru').onclick = () => importLegacyFlow('baru'); $('#aImpTambah').onclick = () => importLegacyFlow('tambah'); $('#aImpGanti').onclick = () => importLegacyFlow('ganti');
-    $('#xfMode').onchange = () => { readFilter('xf'); VIEWS.alat(); };
-    $('#aExpLama').onclick = () => {
-      readFilter('xf');
-      const plots = E.filterPlots(proj.plots, st.lap.filter);
-      const r = E.exportLegacyFile(plots, S());
-      download(safeName($('#xNama').value || 'DATA').toUpperCase(), r.text);
-      if (r.problems.length) toast(r.problems.length + ' amaran: ' + r.problems[0], true);
-      else toast(`${plots.length} petak → ${r.lines} baris data.`);
-    };
-    $('#aExpHdr').onclick = () => download('HEADER', E.exportLegacyHeader(proj.header));
-    let c1 = null, c2 = null;
-    const ready = () => { $('#aCekGo').disabled = !(c1 && c2); };
-    $('#aCek1').onclick = async () => { c1 = await pickFile('', 'windows-1252'); $('#aCek1n').textContent = c1 ? c1.name : '-'; ready(); };
-    $('#aCek2').onclick = async () => { c2 = await pickFile('', 'windows-1252'); $('#aCek2n').textContent = c2 ? c2.name : '-'; ready(); };
-    $('#aCekGo').onclick = () => {
-      const r = E.compareFiles(c1.text, c2.text);
-      const mark = (s, cols) => esc(s.padEnd(E.LEGACY_LEN)).split('').map((ch, i) => cols.indexOf(i + 1) >= 0 ? `<b>${ch === ' ' ? '·' : ch}</b>` : ch).join('');
-      $('#aCekOut').innerHTML = `<p>DATA 1: <b>${r.linesA}</b> baris · DATA 2: <b>${r.linesB}</b> baris · <b>${r.diffs.length ? `${r.diffs.length} baris berbeza` : 'Tiada kesalahan dalam data-data ini!'}</b></p>
-        ${r.diffs.length ? `<div class="skrol"><table class="t"><thead><tr><th class="n">Baris</th><th>Lajur / medan berbeza</th><th>Data</th></tr></thead><tbody>${r.diffs.slice(0, 500).map(d => `<tr><td class="n">${d.baris}</td><td>${d.cols.slice(0, 12).join(', ')}${d.cols.length > 12 ? '…' : ''}<div class="nota">${esc(d.medan.join(', '))}</div></td>
-          <td><div class="diff">1: ${mark(d.a, d.cols)}</div><div class="diff">2: ${mark(d.b, d.cols)}</div></td></tr>`).join('')}</tbody></table></div>` : ''}`;
-    };
-    $('#aSimpan').onclick = saveProjectFile; $('#aBuka').onclick = openProjectFile; $('#aPulih').onclick = openProjectFile;
-    $('#aSandar').onclick = () => {
-      saveNow();
-      const all = listProjects().map(x => { try { return JSON.parse(localStorage.getItem(LSP(x.id))); } catch (e) { return null; } }).filter(Boolean);
-      const d = new Date(); download(`PREF_sandaran_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.prefjson`, JSON.stringify({ format: 'PREF-2026-SANDARAN', projek: all }), 'application/json');
-    };
   };
 
   /* =============================== BANTUAN ============================= */

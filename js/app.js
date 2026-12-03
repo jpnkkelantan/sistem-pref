@@ -485,17 +485,13 @@
         ${fld('namaFail', 'Nama Fail / Syarikat', '')}
         ${fld('tarikhInventori', 'Tarikh inventori', '', 'date')}
         ${fld('ketuaPasukan', 'Ketua pasukan / pegawai', '')}
-        <div class="medan"><label class="f">Faktor (kosongkan = bilangan petak inventori)</label><input type="number" step="1" min="1" id="faktor" value="${proj.faktor || ''}" placeholder="${proj.plots.length} (bilangan petak)">
-        <div class="nota">"KIRAAN SEHEKTAR=1; FAKTOR LAIN=2". Nilai sehektar = jumlah ÷ (faktor × keluasan petak).</div></div>
       </div></div>`;
     $$('[data-h]', VIEW).forEach(i => i.addEventListener('input', () => {
       proj.header[i.dataset.h] = i.type === 'number' ? numv(i.value) : (i.type === 'date' ? i.value : i.value.toUpperCase());
       if (i.type === 'text') { const p = i.selectionStart; i.value = i.value.toUpperCase(); i.setSelectionRange(p, p); }
       touch();
     }));
-    bindHskDaerah($('#kadTajuk'), (hsk, daerah) => { proj.header.hsk = hsk; proj.header.daerah = daerah; touch(); });
-    $('#faktor').addEventListener('input', e => { proj.faktor = numv(e.target.value); touch(); });
-  };
+    bindHskDaerah($('#kadTajuk'), (hsk, daerah) => { proj.header.hsk = hsk; proj.header.daerah = daerah; touch(); });  };
 
   /* =========================== KEMASUKAN DATA ========================== */
   const KAT = d => d >= 30 ? ['B', '≥30'] : d >= 15 ? ['S', '15-30'] : d >= 5 ? ['K', '5-15'] : ['X', '-'];
@@ -789,18 +785,16 @@
         <div class="laporan-kawalan">
           <div><label class="f">Baris Jadual 1 & 2</label><select id="lapBaris">${Object.entries(E.ROWSETS).map(([k, v]) => `<option value="${k}" ${L.baris === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></div>
           <div><label class="f">&nbsp;</label><label><input type="checkbox" id="lapKosong" ${L.sembunyiKosong ? 'checked' : ''}> Sembunyi baris tanpa pokok</label></div>
-          ${filterControls('lf')}
-          <div><label class="f">Faktor (kosong = bil. petak)</label><input type="number" step="1" min="1" id="lapFaktor" value="${L.faktor || ''}" placeholder="${proj.faktor || proj.plots.length}"></div>
-        </div>
+          ${filterControls('lf')}        </div>
         <div class="baris-btn" style="margin-top:12px"><button class="btn utama" id="bJana">${IKON('jana')} Jana laporan</button><button class="btn" id="bCetak">${IKON('cetak')} Cetak / Simpan PDF</button>
           <button class="btn" id="bExcel">${IKON('jadual')} Eksport Excel</button><button class="btn" id="bCSV">Eksport CSV</button></div>
       </div></div>
       <div id="output"></div>`;
     const regen = () => {
       L.jadual = $$('.cbJ', VIEW).filter(c => c.checked).map(c => +c.value);
-      L.baris = $('#lapBaris').value; L.sembunyiKosong = $('#lapKosong').checked; L.faktor = numv($('#lapFaktor').value);
+      L.baris = $('#lapBaris').value; L.sembunyiKosong = $('#lapKosong').checked;
       readFilter('lf');
-      const out = R.generate(proj, { jadual: L.jadual, baris: L.baris, sembunyiKosong: L.sembunyiKosong || L.baris === 'semua', filter: L.filter, faktor: L.faktor });
+      const out = R.generate(proj, { jadual: L.jadual, baris: L.baris, sembunyiKosong: L.sembunyiKosong || L.baris === 'semua', filter: L.filter });
       $('#output').innerHTML = out.html;
     };
     const setJ = arr => { $$('.cbJ', VIEW).forEach(c => c.checked = arr.indexOf(+c.value) >= 0); regen(); };
@@ -819,7 +813,7 @@
   /* ======================== HAD TEBANGAN (SMS) ========================= */
   VIEWS.sms = function () {
     const sett = S(); const cr = sett.kriteria;
-    const ctx = E.context(proj, { filter: st.lap.filter, faktor: st.lap.faktor });
+    const ctx = E.context(proj, { filter: st.lap.filter });
     if (!ctx.nPlots) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="kad kosong">Tiada data untuk diproses.</div>'; return; }
     const stand = E.computeStand(ctx); const res = E.computeCuttingOptions(ctx, stand); const key = res.jadualKriteria;
     if (!res.options.length) { VIEW.innerHTML = '<h1>Had Tebangan (SMS)</h1><div class="makluman amaran">Tiada opsyen had tebangan dijana. Semak had damar / bukan damar dalam Tetapan Pengiraan.</div>'; return; }
@@ -1045,7 +1039,7 @@
       <h2>4. Formula pengiraan</h2>
       <ul><li>Luas pangkal (m²) = π × D² / 40 000 (D dalam cm).</li>
         <li>Isipadu (m³) = luas pangkal × (bil. balak × panjang balak) × faktor bentuk; lalai 5.0 m × 0.65.</li>
-        <li>Nilai sehektar = jumlah dalam kelas ÷ (faktor × luas petak kelas). Faktor = bilangan petak inventori kecuali ditetapkan lain.</li>
+        <li>Nilai sehektar = jumlah dalam kelas ÷ (faktor × luas petak kelas). Faktor = bilangan petak inventori (dikira automatik).</li>
         <li>Bil. bersih & isipadu bersih = nilai kasar × faktor bersih kelas (FPRF01).</li>
         <li>Pokok setara (+30-45 cm) dalam dirian tinggal = Σ bil. bersih kelas × pemberat (15-30 cm: 1/3; 30-45 cm: 1; ≥45 cm: 2).</li>
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>

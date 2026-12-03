@@ -309,7 +309,8 @@
     const SI = buildSpeciesIndex(project.customSpecies, project.customNames);
     const plots = filterPlots(project.plots || [], opts.filter);
     const nPlots = plots.length;
-    const faktor = (opts.faktor > 0 ? opts.faktor : (project.faktor > 0 ? project.faktor : nPlots)) || 0;
+    // Faktor = bilangan petak inventori (sentiasa automatik; nilai project.faktor lama diabaikan)
+    const faktor = (opts.faktor > 0 ? opts.faktor : nPlots) || 0;
     return { S, SI, plots, nPlots, faktor, header: project.header || {} };
   }
 

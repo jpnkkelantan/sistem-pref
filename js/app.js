@@ -482,7 +482,7 @@
         ${fld('tambahan', 'Baris 6 - Tambahan (pilihan)', 'cth. SYARIKAT ...')}
       </div><div class="kad"><h2>Maklumat lain</h2>
         ${fld('keluasan', 'Keluasan kawasan (ha)', '', 'number')}
-        ${fld('namaFail', 'Nama fail data', '')}
+        ${fld('namaFail', 'Nama Fail / Syarikat', '')}
         ${fld('tarikhInventori', 'Tarikh inventori', '', 'date')}
         ${fld('ketuaPasukan', 'Ketua pasukan / pegawai', '')}
         <div class="medan"><label class="f">Faktor (kosongkan = bilangan petak inventori)</label><input type="number" step="0.01" id="faktor" value="${proj.faktor || ''}" placeholder="${proj.plots.length} (bilangan petak)">

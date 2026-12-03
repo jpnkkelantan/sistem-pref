@@ -39,7 +39,7 @@
         <div class="tajuk-baris">${esc(h.daerah)}</div>
         ${h.tambahan ? `<div class="tajuk-baris">${esc(h.tambahan)}</div>` : ''}
         <div class="tajuk-baris">---------------------------------------------------</div>
-        ${h.namaFail && opts.showFile ? `<div class="tajuk-baris">NAMA FAIL DATA YANG DIPROSES: ${esc(h.namaFail)}</div>` : ''}
+        ${h.namaFail && opts.showFile ? `<div class="tajuk-baris">NAMA FAIL / SYARIKAT:${esc(h.namaFail)}</div>` : ''}
       </div></div></div>
       <div class="judul">${esc(judul)}</div>${judul2 ? `<div class="judul2">${esc(judul2)}</div>` : ''}
       ${extra || ''}

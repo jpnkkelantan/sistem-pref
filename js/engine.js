@@ -40,9 +40,9 @@
     // Opsyen had tebangan (Jadual 3 & 4)
     hadDamarMaks: 90, hadDamarMin: 50, hadBukanMin: 45, bezaMin: 5, langkah: 5,
     // Kriteria cadangan SMS (boleh diubah)
-    // Lalai mengikut Manual Perhutanan BAB 17 (para 7.2.2): HBT minimum damar 65 cm, bukan damar 55 cm;
-    // isipadu bersih ekonomik 28 m³/ha; 32 pokok setara/ha; Jadual 4 tidak digunapakai lagi.
-    kriteria: { setaraMin: 32, jadual: 3, semakPeratusDamar: true, isipaduMin: 28, isipaduMaks: 0, hbtMinDamar: 65, hbtMinBukan: 55 },
+    // HBT minimum kekal seperti sistem asal: damar 50 cm, bukan damar 45 cm (BAB 17 terkini: 65/55 - boleh diubah di halaman SMS).
+    // Isipadu bersih ekonomik 28 m³/ha; 32 pokok setara/ha; Jadual 4 tidak digunapakai lagi (BAB 17).
+    kriteria: { setaraMin: 32, jadual: 3, semakPeratusDamar: true, isipaduMin: 28, isipaduMaks: 0, hbtMinDamar: 50, hbtMinBukan: 45 },
 
     // Jadual 5: Pepanjat (FPRF06)
     kelasPokokPepanjat: [[15, 30], [30, 45], [45, 999]],

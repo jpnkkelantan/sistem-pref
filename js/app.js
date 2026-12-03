@@ -485,7 +485,7 @@
         ${fld('namaFail', 'Nama Fail / Syarikat', '')}
         ${fld('tarikhInventori', 'Tarikh inventori', '', 'date')}
         ${fld('ketuaPasukan', 'Ketua pasukan / pegawai', '')}
-        <div class="medan"><label class="f">Faktor (kosongkan = bilangan petak inventori)</label><input type="number" step="0.01" id="faktor" value="${proj.faktor || ''}" placeholder="${proj.plots.length} (bilangan petak)">
+        <div class="medan"><label class="f">Faktor (kosongkan = bilangan petak inventori)</label><input type="number" step="1" min="1" id="faktor" value="${proj.faktor || ''}" placeholder="${proj.plots.length} (bilangan petak)">
         <div class="nota">"KIRAAN SEHEKTAR=1; FAKTOR LAIN=2". Nilai sehektar = jumlah ÷ (faktor × keluasan petak).</div></div>
       </div></div>`;
     $$('[data-h]', VIEW).forEach(i => i.addEventListener('input', () => {
@@ -790,7 +790,7 @@
           <div><label class="f">Baris Jadual 1 & 2</label><select id="lapBaris">${Object.entries(E.ROWSETS).map(([k, v]) => `<option value="${k}" ${L.baris === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></div>
           <div><label class="f">&nbsp;</label><label><input type="checkbox" id="lapKosong" ${L.sembunyiKosong ? 'checked' : ''}> Sembunyi baris tanpa pokok</label></div>
           ${filterControls('lf')}
-          <div><label class="f">Faktor (kosong = bil. petak)</label><input type="number" step="0.01" id="lapFaktor" value="${L.faktor || ''}" placeholder="${proj.faktor || proj.plots.length}"></div>
+          <div><label class="f">Faktor (kosong = bil. petak)</label><input type="number" step="1" min="1" id="lapFaktor" value="${L.faktor || ''}" placeholder="${proj.faktor || proj.plots.length}"></div>
         </div>
         <div class="baris-btn" style="margin-top:12px"><button class="btn utama" id="bJana">${IKON('jana')} Jana laporan</button><button class="btn" id="bCetak">${IKON('cetak')} Cetak / Simpan PDF</button>
           <button class="btn" id="bExcel">${IKON('jadual')} Eksport Excel</button><button class="btn" id="bCSV">Eksport CSV</button></div>

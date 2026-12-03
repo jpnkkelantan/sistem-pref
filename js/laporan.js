@@ -145,7 +145,7 @@
     const judul = kualiti ? 'JADUAL 7 : KUALITI BALAK MENGIKUT KELAS DIAMETER DAN KUMPULAN SPESIES' : 'JADUAL 6 : KUANTITI BALAK MENGIKUT KELAS DIAMETER DAN KUMPULAN SPESIES';
     return page(kualiti ? 7 : 6, kepala(ctx, opts, judul, '(BILANGAN POKOK DAN BILANGAN POKOK SEHEKTAR)') +
       `<table class="r"><thead><tr><th>KUMPULAN SPESIES</th><th>${kualiti ? 'KOD KUAL. BALAK' : 'BIL. BALAK'}</th><th></th>${lbl.map(l => `<th>${l}</th>`).join('')}<th>JUMLAH BESAR</th></tr></thead><tbody>${body}</tbody></table>` +
-      (kualiti ? '<div class="catatan"><b>Catatan:</b> KOD 1 = Balak Kupas. KOD 2 = Balak Gergaji. KOD 3 = Balak Cacat.</div>' : ''));
+      (kualiti ? '<div class="catatan"><b>Catatan:</b> KOD 1 = Balak Kupas (Terbaik). KOD 2 = Balak Gergaji (Baik). KOD 3 = Balak Cacat (Tidak Baik).</div>' : ''));
   }
 
   /* ---------------- Jadual 8 - 12 ---------------- */

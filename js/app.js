@@ -935,7 +935,7 @@
         <tr><td><span class="kat K">5-15</span></td><td>5 - 14.9 cm</td><td>Spesies, diameter, kesuburan (1-3)</td><td>0.01 ha (kesuburan)</td></tr></tbody></table>
       <p>Kekunci pantas: <kbd>Enter</kbd> ke medan seterusnya (pokok baharu ditambah automatik di hujung baris terakhir), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok, <kbd>↑</kbd>/<kbd>↓</kbd> pindah baris, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya. Taip kod spesies atau pilih daripada senarai cadangan.</p>
       <h2>2. Kod</h2>
-      <ul><li><b>Kualiti balak:</b> 1 = Balak kupas, 2 = Balak gergaji, 3 = Balak cacat.</li>
+      <ul><li><b>Kualiti balak:</b> 1 = Balak kupas (terbaik), 2 = Balak gergaji (baik), 3 = Balak cacat (tidak baik).</li>
         <li><b>Kesuburan:</b> 1 = Rupa batang baik dan subur; 2 = Rupa batang baik tetapi tidak subur, atau tidak baik tetapi subur; 3 = Rosak, reput atau patah.</li>
         <li><b>Pepanjat:</b> diameter pepanjat (cm) dan kod 0 = tidak melingkari pokok lain, 1 = melingkari pokok lain.</li>
         <li><b>Resam:</b> kelas peratus kawasan petak ditumbuhi resam: 1 = 0-20%, 2 = 21-40%, 3 = 41-60%, 4 = 61-80%, 5 = 81-100%.</li></ul>

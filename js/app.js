@@ -208,17 +208,17 @@
         <button class="btn" data-go="data">${IKON('data')} Masukkan / edit data</button>
         <button class="btn" data-go="semakan">${IKON('semakan')} Semak data</button>
         <button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
-        <button class="btn" data-go="sms">${IKON('sms')} Tentukan had tebangan</button>
+        <button class="btn" data-go="sms">${IKON('sms')} Had Batas Tebangan</button>
       </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import kad banci (Excel), atau buka fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
         <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import kad banci (Excel)</button>
-        <button class="btn" id="bBukaFail">Buka fail projek / sandaran</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
+        <button class="btn" id="bBukaFail">Buka fail</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
             <td>${new Date(p.kemaskini).toLocaleString('ms-MY')}</td><td style="text-align:right;white-space:nowrap">
             <button class="btn kecil" data-buka="${p.id}">Buka</button> <button class="btn kecil" data-salin="${p.id}">Salin</button> <button class="btn kecil bahaya" data-padam="${p.id}">Padam</button></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="kosong">Belum ada projek.</div>'}
-        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua projek</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Buka fail projek / sandaran</b>, termasuk di peranti lain.</p>
+        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua projek</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Buka fail</b>, termasuk di peranti lain.</p>
       </div>
       <div class="kad"><h2>Aliran kerja</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.9">

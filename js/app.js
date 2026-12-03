@@ -872,25 +872,21 @@
     const q = st.spCari.trim().toLowerCase(), kq = st.spKump;
     const rows = SI.species.filter(s => (!q || String(s.k).startsWith(q) || (SI.names[s.n] || '').toLowerCase().indexOf(q) >= 0) && (!kq || (kq === 'guna' ? used.has(s.k) : String(s.g) === kq)));
     const pas = { 12: 'Berpasaran penuh', 13: 'Separuh berpasaran', 14: 'Pelbagai' };
-    VIEW.innerHTML = `<h1>Senarai Spesies</h1><p class="sub">${SI.species.length} spesies (FPRF02 / FPRF04). ${proj.customSpecies ? '<span class="tag amaran">Senarai telah diubah suai untuk projek ini</span>' : '<span class="tag ok">Senarai asal JPSM</span>'}</p>
+    VIEW.innerHTML = `<h1>Senarai Spesies</h1><p class="sub">${SI.species.length} spesies. ${proj.customSpecies ? '<span class="tag amaran">Senarai telah diubah suai untuk projek ini</span>' : '<span class="tag ok">Senarai asal JPSM</span>'}</p>
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px">
         <input type="text" id="spCari" placeholder="Cari kod atau nama…" value="${esc(st.spCari)}" style="max-width:260px">
         <select id="spKump" style="max-width:220px"><option value="">Semua kumpulan</option><option value="guna" ${kq === 'guna' ? 'selected' : ''}>Digunakan dalam data</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => `<option value="${g}" ${kq === String(g) ? 'selected' : ''}>Kumpulan ${g}</option>`).join('')}</select>
         <span class="nota">${rows.length} dipaparkan</span><div class="ruang"></div>
-        <button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button><button class="btn kecil" id="bSpExp">Eksport FPRF02/FPRF04</button>
+        <button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button>
         ${proj.customSpecies ? '<button class="btn kecil bahaya" id="bSpReset">Pulih senarai asal</button>' : ''}</div>
         <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th><th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th><th></th></tr></thead><tbody>
         ${rows.map(s => `<tr><td class="n"><b>${s.k}</b></td><td>${esc(SI.names[s.n])}</td><td class="n">${s.g}</td><td>${s.d === 10 ? '<span class="tag ok">Dipterokap</span>' : '<span class="tag">Bukan dipterokap</span>'}</td>
-          <td>${pas[s.p] || s.p}</td><td class="nota">${esc(SI.names[s.s] || '')}</td><td class="n">${used.get(s.k) || ''}</td><td><button class="btn kecil" data-sp="${s.k}">Edit</button></td></tr>`).join('')}
+          <td>${pas[s.p] || s.p}</td><td class="nota">${esc((SI.names[s.s] || '').replace(/^JUMLAH\s+/, ''))}</td><td class="n">${used.get(s.k) || ''}</td><td><button class="btn kecil" data-sp="${s.k}">Edit</button></td></tr>`).join('')}
         </tbody></table></div></div>`;
     $('#spCari').addEventListener('input', e => { st.spCari = e.target.value; const pos = e.target.selectionStart; VIEWS.spesies(); const i = $('#spCari'); i.focus(); i.setSelectionRange(pos, pos); });
     $('#spKump').onchange = e => { st.spKump = e.target.value; VIEWS.spesies(); };
     $$('[data-sp]', VIEW).forEach(b => b.onclick = () => editSpecies(+b.dataset.sp));
     $('#bSpBaru').onclick = () => editSpecies(null);
-    $('#bSpExp').onclick = () => {
-      download('FPRF02', SI.species.map(s => [s.k, s.g, s.d, s.j, s.p, s.n, s.s, s.t].map(v => String(v).padStart(4)).join('')).join('\r\n') + '\r\n');
-      setTimeout(() => download('FPRF04', Object.keys(SI.names).map(Number).sort((a, b) => a - b).map(k => String(k).padStart(4) + ' ' + String(SI.names[k]).padEnd(30)).join('\r\n') + '\r\n'), 400);
-    };
     const rs = $('#bSpReset'); if (rs) rs.onclick = async () => { if (await confirmBox('Pulih senarai asal', 'Buang semua perubahan senarai spesies untuk projek ini?')) { proj.customSpecies = null; proj.customNames = null; rebuildSI(); touch(true); VIEWS.spesies(); } };
   };
   async function editSpecies(code) {

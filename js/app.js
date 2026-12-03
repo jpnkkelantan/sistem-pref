@@ -479,7 +479,7 @@
         <div class="medan">${F.hsk}</div>
         ${fld('kompatmen', 'Baris 4 - Kompartmen', 'cth. KOMPARTMEN 64')}
         <div class="medan">${F.daerah}</div>
-        ${fld('tambahan', 'Baris 6 - Tambahan (pilihan)', 'cth. SYARIKAT ...')}
+        ${fld('tambahan', 'Baris 6 - Tambahan (pilihan)', 'CONTOH')}
       </div><div class="kad"><h2>Maklumat lain</h2>
         ${fld('keluasan', 'Keluasan kawasan (ha)', '', 'number')}
         ${fld('namaFail', 'Nama Fail / Syarikat', '')}

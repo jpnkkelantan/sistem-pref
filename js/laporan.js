@@ -11,8 +11,8 @@
   const JADUAL = [
     { id: 1, nama: 'Jadual 1 - Dirian (bukan kumulatif): bilangan, isipadu, luas pangkal' },
     { id: 2, nama: 'Jadual 2 - Dirian (kumulatif)' },
-    { id: 3, nama: 'Jadual 3 - Opsyen had tebangan (tanpa 15-30 cm)' },
-    { id: 4, nama: 'Jadual 4 - Opsyen had tebangan (dengan 15-30 cm)' },
+    { id: 3, nama: 'Jadual 3 - Opsyen had batas tebangan (tanpa 15-30 cm)' },
+    { id: 4, nama: 'Jadual 4 - Opsyen had batas tebangan (dengan 15-30 cm)' },
     { id: 5, nama: 'Jadual 5 - Pepanjat' },
     { id: 6, nama: 'Jadual 6 - Kuantiti balak' },
     { id: 7, nama: 'Jadual 7 - Kualiti balak' },
@@ -83,8 +83,8 @@
   /* ---------------- Jadual 3 & 4 ---------------- */
   function jadualOpsyen(ctx, res, opts, j4) {
     const key = j4 ? 'j4' : 'j3';
-    const judul = j4 ? 'JADUAL 4 : OPSYEN HAD TEBANGAN DENGAN MENGAMBILKIRA POKOK-POKOK DARI KELAS DIAMETER 15 - 30 cm.'
-      : 'JADUAL 3 : OPSYEN HAD TEBANGAN TANPA MENGAMBILKIRA POKOK-POKOK DARI KELAS DIAMETER 15 - 30 cm.';
+    const judul = j4 ? 'JADUAL 4 : OPSYEN HAD BATAS TEBANGAN DENGAN MENGAMBIL KIRA POKOK-POKOK DARI KELAS DIAMETER 15 - 30 cm.'
+      : 'JADUAL 3 : OPSYEN HAD BATAS TEBANGAN TANPA MENGAMBIL KIRA POKOK-POKOK DARI KELAS DIAMETER 15 - 30 cm.';
     const useForCriteria = res.jadualKriteria === key;
     let body = '';
     res.options.forEach(o => {
@@ -98,7 +98,7 @@
     });
     return page(j4 ? 4 : 3, kepala(ctx, opts, judul) +
       `<table class="r"><thead>
-        <tr><th colspan="2">OPSYEN HAD TEBANGAN (cm)</th><th colspan="3">ISIPADU BERSIH PENGELUARAN SEHEKTAR (m³)</th><th colspan="4">POKOK TEBANGAN SEHEKTAR (Bilangan)</th>
+        <tr><th colspan="2">OPSYEN HAD BATAS TEBANGAN (cm)</th><th colspan="3">ISIPADU BERSIH PENGELUARAN SEHEKTAR (m³)</th><th colspan="4">POKOK TEBANGAN SEHEKTAR (Bilangan)</th>
             <th colspan="4">BILANGAN POKOK BERSIH SEHEKTAR YANG SETARA DENGAN POKOK (+30-45)cm DALAM DIRIAN TINGGAL</th>${useForCriteria ? '<th rowspan="2">KRITERIA</th>' : ''}</tr>
         <tr><th>DAMAR</th><th>BUKAN DAMAR</th><th>DAMAR</th><th>BUKAN DAMAR</th><th>JUMLAH</th><th>DAMAR</th><th>BUKAN DAMAR</th><th>JUMLAH</th><th>% DAMAR</th>
             <th>DAMAR</th><th>BUKAN DAMAR</th><th>JUMLAH</th><th>% DAMAR</th></tr></thead><tbody>${body}</tbody></table>
@@ -122,7 +122,7 @@
     const v = rowOf(tot);
     body += `<tr class="pisah jumlah"><td class="l" rowspan="2">JUMLAH</td><td class="l">JUMLAH BILANGAN</td>${v.map(x => td(f2(x))).join('')}</tr>
              <tr class="jumlah"><td class="l">BIL. SEHEKTAR</td>${v.map(x => td(f2(div ? x / div : 0))).join('')}</tr>`;
-    return page(5, kepala(ctx, opts, 'JADUAL 5 : BILANGAN DAN BILANGAN SEHEKTAR PEPANJAT', 'MENGIKUT KELAS DIAMETER PEPANJAT DAN KELAS DIAMETER POKOK YANG DILINGKARI.') +
+    return page(5, kepala(ctx, opts, 'JADUAL 5 : BILANGAN POKOK KESELURUHAN DAN BILANGAN SEHEKTAR PEPANJAT', 'MENGIKUT KELAS DIAMETER PEPANJAT DAN KELAS DIAMETER POKOK YANG DILINGKARI.') +
       `<table class="r"><thead><tr><th rowspan="2">Kelas Diameter Pokok (cm)</th><th rowspan="2"></th>${lblC.map(l => `<th colspan="2">${l}</th>`).join('')}<th colspan="2">Jumlah Besar</th></tr>
        <tr>${[...lblC, ''].map(() => '<th>KOD 0</th><th>KOD 1</th>').join('')}</tr></thead><tbody>${body}</tbody></table>
        <div class="catatan"><b>Catatan:</b> KOD 0 = Pepanjat TIDAK MELINGKARI pokok lain. KOD 1 = Pepanjat MELINGKARI pokok lain.</div>`);

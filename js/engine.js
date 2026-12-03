@@ -40,7 +40,9 @@
     // Opsyen had tebangan (Jadual 3 & 4)
     hadDamarMaks: 90, hadDamarMin: 50, hadBukanMin: 45, bezaMin: 5, langkah: 5,
     // Kriteria cadangan SMS (boleh diubah)
-    kriteria: { setaraMin: 32, jadual: 3, semakPeratusDamar: true, isipaduMin: 0, isipaduMaks: 0 },
+    // Lalai mengikut Manual Perhutanan BAB 17 (para 7.2.2): HBT minimum damar 65 cm, bukan damar 55 cm;
+    // isipadu bersih ekonomik 28 m³/ha; 32 pokok setara/ha; Jadual 4 tidak digunapakai lagi.
+    kriteria: { setaraMin: 32, jadual: 3, semakPeratusDamar: true, isipaduMin: 28, isipaduMaks: 0, hbtMinDamar: 65, hbtMinBukan: 55 },
 
     // Jadual 5: Pepanjat (FPRF06)
     kelasPokokPepanjat: [[15, 30], [30, 45], [45, 999]],
@@ -386,6 +388,8 @@
     const cr = S.kriteria; const J = cr.jadual === 4 ? 'j4' : 'j3';
     options.forEach(o => {
       const r = [];
+      if (cr.hbtMinDamar > 0 && o.ld < cr.hbtMinDamar) r.push(`Had damar +${o.ld} cm < minimum +${cr.hbtMinDamar} cm`);
+      if (cr.hbtMinBukan > 0 && o.lb < cr.hbtMinBukan) r.push(`Had bukan damar +${o.lb} cm < minimum +${cr.hbtMinBukan} cm`);
       if (o[J].t < cr.setaraMin) r.push(`Dirian tinggal setara ${fmt(o[J].t)} < ${cr.setaraMin} pokok/ha`);
       if (cr.semakPeratusDamar && o[J].pct < pctDamarAsal) r.push(`% Damar dirian tinggal ${fmt(o[J].pct)}% < ${fmt(pctDamarAsal)}% dirian asal`);
       if (cr.isipaduMin > 0 && o.vol < cr.isipaduMin) r.push(`Isipadu ${fmt(o.vol)} < minimum ${cr.isipaduMin} m³/ha`);

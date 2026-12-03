@@ -838,7 +838,9 @@
         <div class="kad"><h2>Kriteria cadangan</h2>
           <div class="grid g2" style="gap:10px">
             <div><label class="f">Minimum pokok setara dirian tinggal (/ha)</label><input type="number" step="0.5" id="kSetara" value="${cr.setaraMin}"></div>
-            <div><label class="f">Berdasarkan</label><select id="kJadual"><option value="3" ${cr.jadual !== 4 ? 'selected' : ''}>Jadual 3 (tanpa 15-30 cm)</option><option value="4" ${cr.jadual === 4 ? 'selected' : ''}>Jadual 4 (dengan 15-30 cm)</option></select></div>
+            <div><label class="f">Berdasarkan</label><select id="kJadual"><option value="3" ${cr.jadual !== 4 ? 'selected' : ''}>Jadual 3 (tanpa 15-30 cm)</option><option value="4" ${cr.jadual === 4 ? 'selected' : ''}>Jadual 4 (dengan 15-30 cm) - tidak digunapakai lagi</option></select></div>
+            <div><label class="f">HBT minimum damar (cm, 0 = tiada)</label><input type="number" step="5" id="kMinD" value="${cr.hbtMinDamar || 0}"></div>
+            <div><label class="f">HBT minimum bukan damar (cm, 0 = tiada)</label><input type="number" step="5" id="kMinB" value="${cr.hbtMinBukan || 0}"></div>
             <div><label class="f">Isipadu bersih minimum (m³/ha, 0 = tiada)</label><input type="number" step="1" id="kVolMin" value="${cr.isipaduMin || 0}"></div>
             <div><label class="f">Isipadu bersih maksimum (m³/ha, 0 = tiada)</label><input type="number" step="1" id="kVolMaks" value="${cr.isipaduMaks || 0}"></div>
           </div>
@@ -855,10 +857,10 @@
       <div id="smsJadual">${R.jadualOpsyen(ctx, res, { filter: st.lap.filter }, key === 'j4')}${R.jadualOpsyen(ctx, res, { filter: st.lap.filter }, key !== 'j4')}</div>`;
     const saveCr = () => {
       const s = proj.settings ? proj.settings : (proj.settings = {});
-      s.kriteria = { setaraMin: numv($('#kSetara').value), jadual: +$('#kJadual').value, isipaduMin: numv($('#kVolMin').value), isipaduMaks: numv($('#kVolMaks').value), semakPeratusDamar: $('#kDamar').checked };
+      s.kriteria = { setaraMin: numv($('#kSetara').value), jadual: +$('#kJadual').value, isipaduMin: numv($('#kVolMin').value), isipaduMaks: numv($('#kVolMaks').value), semakPeratusDamar: $('#kDamar').checked, hbtMinDamar: numv($('#kMinD').value), hbtMinBukan: numv($('#kMinB').value) };
       st.smsPilih = null; touch(); VIEWS.sms();
     };
-    ['#kSetara', '#kJadual', '#kVolMin', '#kVolMaks', '#kDamar'].forEach(id => $(id).onchange = saveCr);
+    ['#kSetara', '#kJadual', '#kVolMin', '#kVolMaks', '#kDamar', '#kMinD', '#kMinB'].forEach(id => $(id).onchange = saveCr);
     $$('#smsJadual tbody tr', VIEW).forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { const c = tr.children; st.smsPilih = [intv(c[0].textContent.replace('+', '')), intv(c[1].textContent.replace('+', ''))]; VIEWS.sms(); window.scrollTo(0, 0); VIEW.scrollTop = 0; }; });
     ikatSepanduk();
     const bb = $('#bBalikCadangan'); if (bb) bb.onclick = () => { st.smsPilih = null; VIEWS.sms(); };

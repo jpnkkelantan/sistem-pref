@@ -209,9 +209,9 @@
         <button class="btn" data-go="semakan">${IKON('semakan')} Semak data</button>
         <button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
         <button class="btn" data-go="sms">${IKON('sms')} Tentukan had tebangan</button>
-      </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import fail data PRE-F lama, atau buka fail projek.</div>`}
+      </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import kad banci (Excel), atau buka fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
-        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import kad banci (Excel)</button><button class="btn" id="bImportLama">Import fail data lama</button>
+        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import kad banci (Excel)</button>
         <button class="btn" id="bBukaFail">Buka fail projek / sandaran</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
@@ -223,14 +223,13 @@
       <div class="kad"><h2>Aliran kerja</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau import fail data PRE-F lama.</li>
+          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau import kad banci (Excel).</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
           <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Had Tebangan (SMS)</b> - bandingkan opsyen had tebangan dan lihat cadangan berdasarkan kriteria.</li>
         </ol></div>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;
-    $('#bImportLama').onclick = () => importLegacyFlow('baru');
     $('#bImportKad').onclick = () => importKadFlow(proj ? 'kemaskini' : 'baru');
     $('#bBukaFail').onclick = openProjectFile;
     $('#bSandar').onclick = backupAllProjects;
@@ -415,38 +414,6 @@
     go('semakan');
   }
 
-  /* ----------------------------- IMPORT LAMA --------------------------- */
-  async function importLegacyFlow(mode) {
-    const f = await pickFile('', 'windows-1252'); if (!f) return;
-    const sett = proj && mode !== 'baru' ? S() : E.DEFAULT_SETTINGS;
-    const res = E.parseLegacyFile(f.text, sett);
-    if (!res.plots.length) { toast('Tiada rekod data dijumpai dalam fail ini.', true); return; }
-    const trees = res.plots.reduce((s, p) => s + p.pokok.length, 0);
-    const ok = await modal('Import fail data lama', `
-      <p>Fail <b>${esc(f.name)}</b>: <b>${res.lineCount}</b> baris data, <b>${res.plots.length}</b> petak, <b>${trees}</b> pokok.</p>
-      ${res.warnings.length ? `<div class="makluman amaran">${res.warnings.slice(0, 5).map(esc).join('<br>')}${res.warnings.length > 5 ? `<br>… dan ${res.warnings.length - 5} lagi` : ''}</div>` : ''}
-      <div class="medan"><label class="f">Tindakan</label><select name="mode">
-        <option value="baru" ${mode === 'baru' ? 'selected' : ''}>Cipta projek baharu</option>
-        ${proj ? `<option value="tambah" ${mode === 'tambah' ? 'selected' : ''}>Tambah ke projek semasa</option><option value="ganti" ${mode === 'ganti' ? 'selected' : ''}>Ganti data projek semasa</option>` : ''}
-      </select></div>
-      <label><input type="checkbox" name="header" checked> Pilih fail HEADER (tajuk laporan) selepas ini</label>`,
-      [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Import', cls: 'utama' }]);
-    if (ok.id !== 'ok') return;
-    const base = f.name.replace(/\.[^.]*$/, '');
-    if (ok.data.mode === 'baru' || !proj) {
-      const p = E.newProject(); p.plots = res.plots; p.header.namaFail = base; p.header.kompatmen = '';
-      setProject(p); if (!proj.header.kompatmen) proj.header.kompatmen = base.toUpperCase();
-    } else if (ok.data.mode === 'ganti') { proj.plots = res.plots; proj.header.namaFail = base; }
-    else { proj.plots = proj.plots.concat(res.plots); }
-    if (ok.data.header) {
-      const hf = await pickFile('', 'windows-1252');
-      if (hf) { Object.assign(proj.header, E.parseLegacyHeader(hf.text)); toast('Fail HEADER dibaca.'); }
-    }
-    saveNow(); validasi = null; updateBadge(); $('#namaProjek').textContent = projName(proj);
-    toast(`Import selesai: ${res.plots.length} petak, ${trees} pokok.`);
-    go('semakan');
-  }
-
   /* ---------------------------- DATA CONTOH ---------------------------- */
   function loadSample() {
     let seed = 20261126; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -516,7 +483,7 @@
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
           <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Import kad banci Excel (.xlsx)">${IKON('jadual')} Import Excel</button></div>
         </div><div class="isi" id="senaraiPetak">${listHTML(errPlots)}</div></div>
-        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau import kad banci / fail data lama di halaman Utama.</div>'}</div></div>
+        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau import kad banci (Excel) di halaman Utama.</div>'}</div></div>
       <datalist id="dlSpesies">${SI.species.map(s => `<option value="${s.k}" label="${esc(SI.names[s.n] || '')}">`).join('')}</datalist>`;
     $('#cariPetak').addEventListener('input', e => { st.cariPetak = e.target.value; $('#senaraiPetak').innerHTML = listHTML(errPlots); });
     $('#senaraiPetak').addEventListener('click', e => {
@@ -953,9 +920,6 @@
           ${arr('kelasSubur', 'Kelas diameter kesuburan (FPRF09)')}
           ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas (FPRF09)')}
           ${arr('luasAnakBenih', 'Luas sub-petak anak benih (ha) [1.5m-5cm, 15cm-1.5m] <span class="tag amaran">sahkan</span>')}
-          <div class="medan"><label class="f">Turutan kod selepas diameter dalam fail data lama (pokok ≥30 cm) <span class="tag amaran">sahkan</span></label><select id="sTurutan">
-            <option value="balak-kualiti" ${s.turutanKodLama === 'balak-kualiti' ? 'selected' : ''}>Bil. balak dahulu, kemudian kualiti</option>
-            <option value="kualiti-balak" ${s.turutanKodLama === 'kualiti-balak' ? 'selected' : ''}>Kualiti dahulu, kemudian bil. balak</option></select></div>
         </div></div>
       <div class="baris-btn"><button class="btn utama" id="bSimpanTetapan">Simpan tetapan</button><button class="btn bahaya" id="bResetTetapan">Set semula ke nilai lalai</button></div>`;
     $('#bKelasTambah').onclick = () => { const x = collect(); const last = x.kelas[x.kelas.length - 1]; x.kelas.push([last[1], last[1] + 5]); ['luasKelas', 'faktorBilBersih', 'faktorIsipaduBersih', 'setara', 'balakLalai'].forEach(k => x[k].push(x[k][x[k].length - 1])); proj.settings = x; touch(); VIEWS.tetapan(); };
@@ -968,8 +932,7 @@
       const R2 = Object.keys(rows).sort((a, b) => a - b).map(k => rows[k]);
       x.kelas = R2.map(r => [r[0], r[1]]); x.luasKelas = R2.map(r => r[2]); x.faktorBilBersih = R2.map(r => r[3]); x.faktorIsipaduBersih = R2.map(r => r[4]);
       x.setara = R2.map(r => Math.abs(r[5] - 0.3333) < 0.001 ? 1 / 3 : r[5]); x.balakLalai = R2.map(r => r[6]);
-      x.bundarSerasi = $('#sBundar').checked; x.turutanKodLama = $('#sTurutan').value;
-      return x;
+      x.bundarSerasi = $('#sBundar').checked;      return x;
     }
     $('#bSimpanTetapan').onclick = () => { try { proj.settings = collect(); touch(true); toast('Tetapan disimpan.'); } catch (e) { toast(e.message, true); } };
     $('#bResetTetapan').onclick = async () => { if (await confirmBox('Set semula tetapan', 'Kembalikan semua tetapan pengiraan ke nilai lalai program asal?')) { proj.settings = null; touch(true); VIEWS.tetapan(); toast('Tetapan lalai dipulihkan.'); } };
@@ -1003,18 +966,10 @@
         <li>Pokok setara (+30-45 cm) dalam dirian tinggal = Σ bil. bersih kelas × pemberat (15-30 cm: 1/3; 30-45 cm: 1; ≥45 cm: 2).</li>
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
-      <h2>5. Format fail data lama (114 lajur)</h2>
-      <pre>Lajur   1-8   Tahun, negeri, H.Simpan, kompartmen    Lajur  52-64  Petak utama >45 cm: spesies(4) diameter(4) balak(1) kualiti(1) pepanjat(2) melingkari(1)
-Lajur   9-10  Garisan                                Lajur  65-76  Petak utama 30-45 cm: spesies(4) diameter(3) balak(1) kualiti(1) pepanjat(2) melingkari(1)
-Lajur  11-12  Petak                                  Lajur  77-87  Sub-petak A 15-30 cm: spesies(4) diameter(3) kesuburan(1) pepanjat(2) melingkari(1)
-Lajur  13-26  Jenis hutan, tanah, geologi, cerun...  Lajur  88-98  Sub-petak B 15-30 cm (dilingkari pepanjat sahaja): spesies(4) diameter(3) kesuburan(1) pepanjat(2) melingkari(1)
-Lajur  27-30  Bertam(2) Palma(2)                     Lajur  99-106 Petak ketiga 5-15 cm: spesies(4) diameter(3) kesuburan(1)
-Lajur  31     Kelas resam                            Lajur 107-110 Spesies anak benih;  111-112 bil. >1.5m tinggi-5cm;  113-114 bil. 15cm-1.5m
-Lajur  32-51  Rotan 7×2, Buluh 3×2</pre>
-      <p>Susun atur ini sama dengan nombor ruangan pada <b>Kad Inventori Pre-F (Lampiran 4)</b>. Kad yang ditaip dalam Excel boleh diimport terus melalui <b>Import kad banci (Excel)</b>. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
-      <p>Diameter tanpa titik perpuluhan dibaca dengan satu tempat perpuluhan tersirat (cth. <code>452</code> = 45.2 cm), sama seperti format FORTRAN asal.</p>
+      <h2>5. Kad banci (Excel)</h2>
+      <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh diimport terus melalui <b>Import kad banci (Excel)</b> di halaman Utama. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
       <h2>6. Perkara yang perlu disahkan</h2>
-      <p>Sebahagian parameter tidak tersimpan dalam fail sokongan asal (ditulis terus dalam kod program) dan telah ditetapkan berdasarkan analisis output lama. Sebelum penggunaan rasmi, proses satu fail data lama yang sudah ada output PREF1-PREF5 dan bandingkan. Item yang perlu disahkan ditandakan <span class="tag amaran">sahkan</span> dalam Tetapan: keluasan petak bertam/palma/rotan/buluh/anak benih, dan turutan kod bil. balak / kualiti dalam fail lama.</p>
+      <p>Sebahagian parameter tidak tersimpan dalam fail sokongan asal (ditulis terus dalam kod program) dan telah ditetapkan berdasarkan analisis output lama. Item yang perlu disahkan ditandakan <span class="tag amaran">sahkan</span> dalam Tetapan: keluasan petak bertam/palma/rotan/buluh/anak benih.</p>
     </div>`;
   };
 

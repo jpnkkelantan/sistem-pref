@@ -912,14 +912,14 @@
         <div class="kad"><h2>Jadual 5 - 12</h2>
           ${arr('kelasPokokPepanjat', 'Kelas diameter pokok - pepanjat [[bawah,atas],…]')}
           ${arr('kelasPepanjat', 'Kelas diameter pepanjat [[bawah,atas],…]')}
-          ${n('luasPepanjat', 'Luas petak pepanjat (ha)', 0.01, 'Pokok ≥30 cm (petak utama) dan pokok 15-30 cm (subpetak A + B) = 0.1 ha. Disahkan dengan output asal (FILE12).')}
+          ${n('luasPepanjat', 'Luas petak pepanjat (ha)', 0.01, 'Pokok ≥30 cm (petak utama) dan pokok 15-30 cm (subpetak A + B) = 0.1 ha.')}
           ${arr('kelasBalak', 'Kelas diameter Jadual 6 & 7')}
-          ${n('luasBalak', 'Luas petak Jadual 6 & 7 (ha)', 0.01, 'Petak utama 50 m × 20 m. Disahkan dengan output asal (FILE13/FILE14).')}
-          ${n('luasBertamPalma', 'Luas petak bertam & palma (ha)', 0.0001, 'Dibanci dalam petak utama 50 m × 20 m (BAB 17).')}
-          ${n('luasRotanBuluh', 'Luas petak rotan & buluh (ha)', 0.0001, 'Dibanci dalam petak utama 50 m × 20 m (BAB 17).')}
-          ${arr('kelasSubur', 'Kelas diameter kesuburan (FPRF09)')}
-          ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas (FPRF09)', '5-15 cm: petak ketiga 10 m × 10 m; 15-30 cm: petak kedua (subpetak A) 25 m × 20 m.')}
-          ${arr('luasAnakBenih', 'Luas petak anak pokok / anak benih (ha) [1.5m-5cm, 15cm-1.5m]', 'Anak pokok (>1.5 m tinggi - 5 cm): petak keempat 5 m × 5 m; anak benih (15 cm - 1.5 m tinggi): petak kelima 2 m × 2 m (BAB 17).')}
+          ${n('luasBalak', 'Luas petak Jadual 6 & 7 (ha)', 0.01, 'Petak utama 50 m × 20 m.')}
+          ${n('luasBertamPalma', 'Luas petak bertam & palma (ha)', 0.0001, 'Dibanci dalam petak utama 50 m × 20 m.')}
+          ${n('luasRotanBuluh', 'Luas petak rotan & buluh (ha)', 0.0001, 'Dibanci dalam petak utama 50 m × 20 m.')}
+          ${arr('kelasSubur', 'Kelas diameter kesuburan')}
+          ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas', '5-15 cm: petak ketiga 10 m × 10 m; 15-30 cm: petak kedua (subpetak A) 25 m × 20 m.')}
+          ${arr('luasAnakBenih', 'Luas petak anak pokok / anak benih (ha) [1.5m-5cm, 15cm-1.5m]', 'Anak pokok (>1.5 m tinggi - 5 cm): petak keempat 5 m × 5 m; anak benih (15 cm - 1.5 m tinggi): petak kelima 2 m × 2 m.')}
         </div></div>
       <div class="baris-btn"><button class="btn utama" id="bSimpanTetapan">Simpan tetapan</button><button class="btn bahaya" id="bResetTetapan">Set semula ke nilai lalai</button></div>`;
     $('#bKelasTambah').onclick = () => { const x = collect(); const last = x.kelas[x.kelas.length - 1]; x.kelas.push([last[1], last[1] + 5]); ['luasKelas', 'faktorBilBersih', 'faktorIsipaduBersih', 'setara', 'balakLalai'].forEach(k => x[k].push(x[k][x[k].length - 1])); proj.settings = x; touch(); VIEWS.tetapan(); };

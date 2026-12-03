@@ -226,7 +226,7 @@
           <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau import kad banci (Excel).</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
           <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
-          <li><b>Had Tebangan (SMS)</b> - bandingkan opsyen had tebangan dan lihat cadangan berdasarkan kriteria.</li>
+          <li><b>Had Batas Tebangan (SMS)</b> - bandingkan opsyen had batas tebangan dan lihat cadangan berdasarkan kriteria.</li>
         </ol></div>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;

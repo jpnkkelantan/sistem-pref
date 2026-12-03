@@ -892,8 +892,8 @@
     const s = S(); const D = E.DEFAULT_SETTINGS;
     const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" step="${step || 'any'}" data-s="${k}" value="${s[k]}">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
     const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" data-sa="${k}" value="${esc(JSON.stringify(s[k]))}">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
-    VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1><p class="sub">Parameter daripada fail sokongan FPRF01, FPRF06 & FPRF09 program asal. Tetapan disimpan bersama projek ini.</p>
-      <div class="makluman info">Nilai lalai diambil terus daripada fail sokongan program PRE-F asal. Item bertanda <span class="tag amaran">sahkan</span> tidak dapat ditentukan daripada fail asal - sila sahkan dengan manual Pre-F atau output lama sebelum digunakan secara rasmi.</div>
+    VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
+      <div class="makluman info">Nilai lalai diambil terus daripada fail sokongan program PRE-F. Item bertanda <span class="tag amaran">sahkan</span> tidak dapat ditentukan - sila sahkan dengan manual Pre-F atau output lama sebelum digunakan secara rasmi.</div>
       <div class="kad"><h2>Kelas diameter (Jadual 1 - 4)</h2>
         <div style="overflow-x:auto"><table class="t" id="tbKelas"><thead><tr><th>#</th><th>Had bawah (cm)</th><th>Had atas (cm)</th><th>Luas petak (ha)</th><th>Faktor bil. bersih</th><th>Faktor isipadu bersih</th><th>Pemberat setara</th><th>Bil. balak lalai</th></tr></thead><tbody>
         ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" step="any" data-k="${i}" data-j="${j}" value="${v}" style="width:90px"></td>`).join('')}</tr>`).join('')}

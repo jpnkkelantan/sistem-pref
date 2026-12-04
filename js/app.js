@@ -898,7 +898,7 @@
       rows.slice(0, 2000).forEach(x => { const key = x.pi >= 0 ? `Garisan ${x.g} · Petak ${x.p}` : x.jenis === 'Maklumat kawasan' ? 'Maklumat kawasan' : 'Keseluruhan data'; if (!kump.has(key)) kump.set(key, []); kump.get(key).push(x); });
       kump.forEach((xs, key) => {
         senarai += `<div class="ss-kump">${esc(key)}</div>` + xs.map(x => `<div class="ss-baris klik" data-pi="${x.pi}" data-ti="${x.ti}" data-jenis="${esc(x.jenis)}">
-          <div><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</div><span class="lok">${esc(x.jenis)}</span><span>${esc(x.msg)}</span><span class="pergi">Betulkan →</span></div>`).join('');
+          <div><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</div><span class="lok">${esc(x.jenis)}</span><span>${esc(x.msg)}</span><span class="pergi">Kemaskini →</span></div>`).join('');
       });
       if (rows.length > 2000) senarai += `<div class="nota" style="padding:10px 16px">Memaparkan 2000 daripada ${rows.length}.</div>`;
     }

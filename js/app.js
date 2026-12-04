@@ -249,11 +249,23 @@
     if (e.ctrlKey && e.key === 'p' && view === 'laporan') { /* biar pelayar cetak */ }
   });
 
-  /* Tiada modul dipilih: skrin kosong sehingga tab Pre-F / Post-F diklik */
+  /* Tiada modul dipilih: kad pilihan Pre-F / Post-F di halaman mula.
+     Selepas dipilih, tab Pre-F / Post-F dipaparkan semula di menu sisi. */
   VIEWS.kosong = function () {
+    const bil = m => listProjects().filter(x => (x.jenis || 'pref') === m).length;
+    const kad = (m, ik, nama, penuh, isi) => { const n = bil(m); return `<button type="button" class="pilih-modul m-${m}" data-pilih-modul="${m}">
+        <span class="ikw w-${ik}">${IKON_WARNA(ik)}</span>
+        <span class="pm-teks"><b>${nama}</b><small>${penuh}</small>
+          <span class="pm-isi">${isi.map(x => `<span>${x}</span>`).join('')}</span></span>
+        <span class="pm-kaki"><span>${n ? n + ' projek tersimpan' : 'Belum ada projek'}</span><span class="pm-buka">Buka ${nama} →</span></span></button>`; };
     VIEW.innerHTML = `<div class="skrin-kosong"><h1>Sistem Pengurusan Hutan</h1>
       <p class="sub">JABATAN PERHUTANAN NEGERI KELANTAN</p>
-      <p>Pilih <b>Pre-F</b> atau <b>Post-F</b> di menu sisi untuk bermula.</p></div>`;
+      <p>Pilih jenis inventori untuk bermula.</p>
+      <div class="pilih-grid">
+        ${kad('pref', 'hadBatas', 'Pre-F', 'Inventori Hutan Sebelum Tebangan', ['Laporan Jadual 1 - 12', 'Had Batas Tebangan (SMS)'])}
+        ${kad('postf', 'rawatan', 'Post-F', 'Inventori Hutan Selepas Tebangan', ['Laporan Format 1 - 4', 'Rawatan Silvikultur'])}
+      </div></div>`;
+    $$('[data-pilih-modul]', VIEW).forEach(b => b.onclick = () => { setModul(b.dataset.pilihModul); go('utama'); menu(false); });
   };
 
   /* ================================ UTAMA ============================== */
@@ -1386,7 +1398,6 @@
   // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai
   probeLogoFiles(() => { applyLogos(); if (view === 'kawasan' || view === 'laporan') VIEWS[view](); });
   go('kosong');
-  if (window.matchMedia('(max-width: 900px)').matches) menu(true);
   // Komputer: beforeunload. Telefon: pagehide / visibilitychange (apabila aplikasi ditukar atau skrin dikunci)
   window.addEventListener('beforeunload', flushSave);
   window.addEventListener('pagehide', flushSave);

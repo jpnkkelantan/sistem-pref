@@ -481,7 +481,7 @@
     if (st.plotIdx >= proj.plots.length) st.plotIdx = Math.max(0, proj.plots.length - 1);
     const errPlots = new Set(getValidasi().filter(x => x.level === 'ralat').map(x => x.pi));
     VIEW.innerHTML = `<div class="baris-btn" style="margin-bottom:12px"><div><h1>Kemasukan Data</h1><div class="nota">Satu rekod = satu petak (garisan/petak). Tiada had bilangan pokok setiap petak.</div></div><div class="ruang"></div>
-        <span class="nota"><kbd>Enter</kbd> medan seterusnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya</span></div>
+        <span class="nota"><kbd>Enter</kbd> ruangan seterusnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya</span></div>
       <div class="editor"><div class="senarai-petak"><div class="atas">
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
           <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Tambah atau kemas kini kad banci Excel (.xlsx) dalam projek ini">${IKON('jadual')} Import Kad Banci</button></div>
@@ -547,7 +547,7 @@
     const [kc, kl] = KAT(t.d); const nm = t.sp ? spName(t.sp) : '';
     const dis = (cond, v) => cond && !v ? 'disabled' : '';
     const tk = tandaKosong(t);
-    const inp = (c, v, cls, extra) => `<input type="text" inputmode="decimal" class="${cls} ${tk[c] || ''}" data-c="${c}" data-ti="${i}" value="${v ? esc(v) : ''}" ${extra || ''} ${tk[c] ? 'title="Medan ini belum diisi"' : ''}>`;
+    const inp = (c, v, cls, extra) => `<input type="text" inputmode="decimal" class="${cls} ${tk[c] || ''}" data-c="${c}" data-ti="${i}" value="${v ? esc(v) : ''}" ${extra || ''} ${tk[c] ? 'title="Ruangan ini belum diisi"' : ''}>`;
     return `<tr data-ti="${i}"><td class="nota no">${i + 1}</td><td class="kls">${kelasHTML(t, i)}</td>
       <td data-l="Kod spesies">${inp('sp', t.sp, 'w-sp' + (t.sp && !nm ? ' salah' : ''), 'list="dlSpesies" autocomplete="off"')}</td>
       <td class="nama ${t.sp && !nm ? 'x' : ''}" data-l="Nama spesies" title="${esc(nm || '')}">${t.sp ? (nm ? esc(nm) : '✗ Kod tiada dalam senarai') : (t.nama ? `<span class="x">Kad: ${esc(t.nama)} - isi kod</span>` : '')}</td>
@@ -696,7 +696,7 @@
     const v = getValidasi(); if (!v.length) return '';
     const ral = v.filter(x => x.level === 'ralat').length, kos = v.filter(x => x.kosong).length;
     return `<div class="makluman ${ral ? 'ralat' : 'amaran'} tiada-cetak"><b>${ral ? 'Data mengandungi ralat' : 'Data belum lengkap'}:</b>
-      ${ral} ralat dan ${v.length - ral} amaran${kos ? `, termasuk <b>${kos} medan belum diisi</b>` : ''}. Keputusan jadual mungkin tidak tepat sehingga data dilengkapkan.
+      ${ral} ralat dan ${v.length - ral} amaran${kos ? `, termasuk <b>${kos} ruangan belum diisi</b>` : ''}. Keputusan jadual mungkin tidak tepat sehingga data dilengkapkan.
       <a href="#" data-kesemakan>Lihat semakan →</a></div>`;
   }
   function ikatSepanduk() { $$('[data-kesemakan]', VIEW).forEach(a => a.onclick = e => { e.preventDefault(); go('semakan'); }); }
@@ -704,7 +704,7 @@
   async function sahkanSebelumKeluar(tindakan) {
     const v = getValidasi(), ral = v.filter(x => x.level === 'ralat').length, kos = v.filter(x => x.kosong).length;
     if (!ral && !kos) return true;
-    return confirmBox('Data belum lengkap', `Data projek ini masih mempunyai <b>${ral} ralat</b>${kos ? ` dan <b>${kos} medan belum diisi</b>` : ''}. Laporan yang ${tindakan} mungkin tidak tepat.<br><br>Teruskan juga?`, 'Teruskan');
+    return confirmBox('Data belum lengkap', `Data projek ini masih mempunyai <b>${ral} ralat</b>${kos ? ` dan <b>${kos} ruangan belum diisi</b>` : ''}. Laporan yang ${tindakan} mungkin tidak tepat.<br><br>Teruskan juga?`, 'Teruskan');
   }
 
   /* ============================== SEMAKAN ============================== */
@@ -719,9 +719,9 @@
       <div class="grid g4" style="margin-bottom:16px">
         <div class="stat"><div class="n" style="color:${ral ? 'var(--merah)' : 'var(--hijau)'}">${ral}</div><div class="l">Ralat (mesti dibetulkan)</div></div>
         <div class="stat"><div class="n" style="color:${am ? 'var(--kuning)' : 'var(--hijau)'}">${am}</div><div class="l">Amaran (sila sahkan)</div></div>
-        <div class="stat"><div class="n" style="color:${kos ? 'var(--kuning)' : 'var(--hijau)'}">${kos}</div><div class="l">Medan belum diisi</div></div>
+        <div class="stat"><div class="n" style="color:${kos ? 'var(--kuning)' : 'var(--hijau)'}">${kos}</div><div class="l">Ruangan belum diisi</div></div>
         <div class="stat"><div class="n">${s.trees}</div><div class="l">Pokok direkod (${s.plots} petak)</div></div></div>
-      ${kos ? `<div class="makluman amaran"><b>Kemasukan data belum lengkap.</b> ${kos} medan wajib masih kosong (cth. kod spesies, bil. balak, kualiti, kesuburan, maklumat kawasan). Medan ini ditanda <span style="background:var(--merah-muda);border:1px solid var(--merah);padding:0 6px;border-radius:4px">merah</span> atau <span style="background:var(--kuning-muda);border:1px solid #d8a200;padding:0 6px;border-radius:4px">kuning</span> di skrin Kemasukan Data.</div>` : ''}
+      ${kos ? `<div class="makluman amaran"><b>Kemasukan data belum lengkap.</b> ${kos} ruangan wajib masih kosong (cth. kod spesies, bil. balak, kualiti, kesuburan, maklumat kawasan). Ruangan ini ditanda <span style="background:var(--merah-muda);border:1px solid var(--merah);padding:0 6px;border-radius:4px">merah</span> atau <span style="background:var(--kuning-muda);border:1px solid #d8a200;padding:0 6px;border-radius:4px">kuning</span> di skrin Kemasukan Data.</div>` : ''}
       ${!v.length ? '<div class="makluman ok"><b>Tiada kesalahan dalam data ini.</b></div>' : ''}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px">
         <button class="btn kecil ${f === 'semua' ? 'utama' : ''}" data-f="semua">Semua (${v.length})</button>
@@ -932,11 +932,11 @@
       <h1>Panduan Pengguna Sistem PRE-F</h1>
       <h2>1. Kemasukan data</h2>
       <p>Setiap petak dikenal pasti dengan <b>Garisan</b> dan <b>Petak</b>. Masukkan semua pokok dalam petak tanpa had bilangan. Kelas pokok ditentukan oleh diameter:</p>
-      <table class="t" style="max-width:720px"><thead><tr><th>Kelas</th><th>Diameter</th><th>Medan yang direkod</th><th>Keluasan petak lalai</th></tr></thead><tbody>
+      <table class="t" style="max-width:720px"><thead><tr><th>Kelas</th><th>Diameter</th><th>Ruangan yang direkod</th><th>Keluasan petak lalai</th></tr></thead><tbody>
         <tr><td><span class="kat B">≥30</span></td><td>30 cm ke atas</td><td>Spesies, diameter, bil. balak (1-5), kualiti (1-3), pepanjat</td><td>0.1 ha (50 m × 20 m)</td></tr>
         <tr><td><span class="kat S">15-30</span></td><td>15 - 29.9 cm</td><td>Spesies, diameter, kesuburan (1-3), pepanjat</td><td>0.05 ha</td></tr>
         <tr><td><span class="kat K">5-15</span></td><td>5 - 14.9 cm</td><td>Spesies, diameter, kesuburan (1-3)</td><td>0.01 ha (kesuburan)</td></tr></tbody></table>
-      <p>Kekunci pantas: <kbd>Enter</kbd> ke medan seterusnya (pokok baharu ditambah automatik di hujung baris terakhir), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok, <kbd>↑</kbd>/<kbd>↓</kbd> pindah baris, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya. Taip kod spesies atau pilih daripada senarai cadangan.</p>
+      <p>Kekunci pantas: <kbd>Enter</kbd> ke ruangan seterusnya (pokok baharu ditambah automatik di hujung baris terakhir), <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok, <kbd>↑</kbd>/<kbd>↓</kbd> pindah baris, <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya. Taip kod spesies atau pilih daripada senarai cadangan.</p>
       <h2>2. Kod</h2>
       <ul><li><b>Kualiti balak:</b> 1 = Balak kupas (terbaik), 2 = Balak gergaji (baik), 3 = Balak cacat (tidak baik).</li>
         <li><b>Kesuburan:</b> 1 = Rupa batang baik dan subur; 2 = Rupa batang baik tetapi tidak subur, atau tidak baik tetapi subur; 3 = Rosak, reput atau patah.</li>

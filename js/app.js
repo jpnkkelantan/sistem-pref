@@ -254,7 +254,7 @@
   VIEWS.kosong = function () {
     VIEW.innerHTML = `<div class="skrin-kosong"><h1>Sistem Pengurusan Hutan</h1>
       <p class="sub">JABATAN PERHUTANAN NEGERI KELANTAN</p>
-      <p>Pilih jenis inventori untuk bermula.</p>
+      <p>Sila pilih jenis Inventori Hutan.</p>
       <div class="pilih-panel"><div class="pilih-tab">
         <button type="button" data-pilih-modul="pref"><b>Pre-F</b><small>Sebelum tebangan</small></button>
         <button type="button" data-pilih-modul="postf"><b>Post-F</b><small>Selepas tebangan</small></button>

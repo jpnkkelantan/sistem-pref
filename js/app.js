@@ -1037,7 +1037,7 @@
         <span class="nota">${rows.length} dipaparkan</span><div class="ruang"></div>
         <button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button>
         ${proj.customSpecies ? '<button class="btn kecil bahaya" id="bSpReset">Pulih senarai asal</button>' : ''}</div>
-        ${isPF() ? `<p class="nota" style="margin-top:0">Lajur <b>RS</b>: jenis dalam Daftar Membanci Pemulihan 1982 (BAB 17, Lampiran 17.12), digunakan untuk status CT/PCT, Format 1B, 4A dan 4B. Klik kotak untuk menukar bagi projek ini. ${proj.rsKod ? '<button class="btn kecil bahaya" id="bRsReset">Pulih senarai RS asal</button>' : ''}</p>` : ''}
+        ${isPF() ? `<p class="nota" style="margin-top:0">Lajur <b>RS</b>: jenis dalam Daftar Membanci Pemulihan 1982, digunakan untuk status CT/PCT, Format 1B, 4A dan 4B. Klik kotak untuk menukar bagi projek ini. ${proj.rsKod ? '<button class="btn kecil bahaya" id="bRsReset">Pulih senarai RS asal</button>' : ''}</p>` : ''}
         <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th>${isPF() ? '<th>RS</th>' : ''}<th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th><th></th></tr></thead><tbody>
         ${rows.map(s => `<tr><td class="n"><b>${s.k}</b></td><td>${esc(SI.names[s.n])}</td>${isPF() ? `<td><input type="checkbox" data-rs="${s.k}" ${PF.rsSet(proj).has(s.k) ? 'checked' : ''}></td>` : ''}<td class="n">${s.g}</td><td>${s.d === 10 ? '<span class="tag ok">Dipterokap</span>' : '<span class="tag">Bukan dipterokap</span>'}</td>
           <td>${pas[s.p] || s.p}</td><td class="nota">${esc((SI.names[s.s] || '').replace(/^JUMLAH\s+/, ''))}</td><td class="n">${used.get(s.k) || ''}</td><td><button class="btn kecil" data-sp="${s.k}">Edit</button></td></tr>`).join('')}
@@ -1051,7 +1051,7 @@
       if (c.checked) set.add(k); else set.delete(k);
       proj.rsKod = [...set].sort((a, b) => a - b); touch(true); toast(`Kod ${k} ${c.checked ? 'ditanda' : 'tidak lagi ditanda'} sebagai jenis RS.`);
     });
-    const rsr = $('#bRsReset'); if (rsr) rsr.onclick = () => { delete proj.rsKod; touch(true); VIEWS.spesies(); toast('Senarai RS asal (Lampiran 17.12) digunakan.'); };
+    const rsr = $('#bRsReset'); if (rsr) rsr.onclick = () => { delete proj.rsKod; touch(true); VIEWS.spesies(); toast('Senarai RS asal digunakan.'); };
     const rs = $('#bSpReset'); if (rs) rs.onclick = async () => { if (await confirmBox('Pulih senarai asal', 'Buang semua perubahan senarai spesies untuk projek ini?')) { proj.customSpecies = null; proj.customNames = null; rebuildSI(); touch(true); VIEWS.spesies(); } };
   };
   async function editSpecies(code) {
@@ -1112,7 +1112,7 @@
     const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" value="${s[k]}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
     const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" value="${esc(JSON.stringify(s[k]))}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
     VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
-      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F (BAB 17, Jadual 17.4): petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha. <b>Nilai dikunci dan tidak boleh diubah.</b></div>
+      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F: petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha. <b>Nilai dikunci dan tidak boleh diubah.</b></div>
       <div class="kad"><h2>Kelas diameter (Jadual 1 - 4)</h2>
         <div style="overflow-x:auto"><table class="t" id="tbKelas"><thead><tr><th>#</th><th>Had bawah (cm)</th><th>Had atas (cm)</th><th>Luas petak (ha)</th><th>Faktor bil. bersih</th><th>Faktor isipadu bersih</th><th>Pemberat setara</th><th>Bil. balak lalai</th></tr></thead><tbody>
         ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" value="${v}" readonly tabindex="-1" class="kunci" style="width:90px"></td>`).join('')}</tr>`).join('')}
@@ -1160,7 +1160,7 @@
         <li><b>Unggul:</b> 1 = D (bebas dan unggul); 2 = C1 (seunggul dengan pokok berbatang baik); 3 = C2 (seunggul dengan pokok berbatang buruk/cacat); 4 = S1 (dinaungi pokok berbatang baik); 5 = S2 (dinaungi pokok berbatang buruk/cacat).</li>
         <li><b>Pepanjat:</b> bilangan pepanjat pada pokok CT dan PCT >15 cm (0 = tiada, 9 = 9 atau lebih).</li>
         <li><b>Kesuburan (KSN):</b> 1 = rupa batang baik dan subur; 2 = rupa batang baik tetapi tidak subur; 3 = rosak, reput, patah.</li>
-        <li><b>Jenis RS:</b> Daftar Membanci Pemulihan 1982 (BAB 17, Lampiran 17.12). Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
+        <li><b>Jenis RS:</b> Daftar Membanci Pemulihan 1982. Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
       <h2>3. Laporan Format 1 - 4</h2>
       <ul>${PF.FORMAT.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
       <h2>4. Penentuan rawatan silvikultur</h2>
@@ -1195,7 +1195,7 @@
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Kad banci (Excel)</h2>
       <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
-      <h2>6. Saiz petak inventori (BAB 17, Jadual 17.4)</h2>
+      <h2>6. Saiz petak inventori</h2>
       <table class="t" style="max-width:720px"><thead><tr><th>Petak</th><th>Ukuran</th><th>Keluasan</th><th>Yang dibanci</th></tr></thead><tbody>
         <tr><td>Utama</td><td>50 m × 20 m</td><td>0.1 ha</td><td>Pokok ≥30 cm, pepanjat, bertam, palma, resam, rotan, buluh</td></tr>
         <tr><td>Kedua (subpetak A)</td><td>25 m × 20 m</td><td>0.05 ha</td><td>Pokok 15-30 cm dan pepanjatnya</td></tr>

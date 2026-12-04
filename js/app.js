@@ -249,22 +249,16 @@
     if (e.ctrlKey && e.key === 'p' && view === 'laporan') { /* biar pelayar cetak */ }
   });
 
-  /* Tiada modul dipilih: kad pilihan Pre-F / Post-F di halaman mula.
+  /* Tiada modul dipilih: butang pilihan Pre-F / Post-F (gaya tab menu sisi) di halaman mula.
      Selepas dipilih, tab Pre-F / Post-F dipaparkan semula di menu sisi. */
   VIEWS.kosong = function () {
-    const bil = m => listProjects().filter(x => (x.jenis || 'pref') === m).length;
-    const kad = (m, ik, nama, penuh, isi) => { const n = bil(m); return `<button type="button" class="pilih-modul m-${m}" data-pilih-modul="${m}">
-        <span class="ikw w-${ik}">${IKON_WARNA(ik)}</span>
-        <span class="pm-teks"><b>${nama}</b><small>${penuh}</small>
-          <span class="pm-isi">${isi.map(x => `<span>${x}</span>`).join('')}</span></span>
-        <span class="pm-kaki"><span>${n ? n + ' projek tersimpan' : 'Belum ada projek'}</span><span class="pm-buka">Buka ${nama} →</span></span></button>`; };
     VIEW.innerHTML = `<div class="skrin-kosong"><h1>Sistem Pengurusan Hutan</h1>
       <p class="sub">JABATAN PERHUTANAN NEGERI KELANTAN</p>
       <p>Pilih jenis inventori untuk bermula.</p>
-      <div class="pilih-grid">
-        ${kad('pref', 'hadBatas', 'Pre-F', 'Inventori Hutan Sebelum Tebangan', ['Laporan Jadual 1 - 12', 'Had Batas Tebangan (SMS)'])}
-        ${kad('postf', 'rawatan', 'Post-F', 'Inventori Hutan Selepas Tebangan', ['Laporan Format 1 - 4', 'Rawatan Silvikultur'])}
-      </div></div>`;
+      <div class="pilih-panel"><div class="pilih-tab">
+        <button type="button" data-pilih-modul="pref"><b>Pre-F</b><small>Sebelum tebangan</small></button>
+        <button type="button" data-pilih-modul="postf"><b>Post-F</b><small>Selepas tebangan</small></button>
+      </div></div></div>`;
     $$('[data-pilih-modul]', VIEW).forEach(b => b.onclick = () => { setModul(b.dataset.pilihModul); go('utama'); menu(false); });
   };
 

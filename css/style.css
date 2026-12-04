@@ -365,21 +365,13 @@ body.modul-tiada .sidebar a, body.modul-tiada .sidebar .seksyen { display: none;
 .skrin-kosong h1 { margin-bottom: 4px; }
 /* Halaman mula: tab modul di menu sisi disembunyikan sehingga Pre-F / Post-F dipilih */
 body.modul-tiada .sidebar .tab-modul { display: none; }
-.pilih-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 380px)); gap: 20px; margin-top: 22px; }
-.pilih-modul { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; color: var(--teks); background: #fff; border: 1px solid #c9d2cd; border-top: 5px solid var(--hijau); border-radius: 6px; padding: 20px 22px 0; cursor: pointer; box-shadow: var(--bayang); transition: transform .15s, box-shadow .15s, border-color .15s; }
-.pilih-modul.m-postf { border-top-color: #16406e; }
-.pilih-modul:hover, .pilih-modul:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.10); outline: none; }
-.pilih-modul .ikw { width: 60px; height: 60px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 14px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
-.pilih-modul .ikw svg { width: 46px; height: 46px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.12)); }
-.pm-teks { display: flex; flex-direction: column; }
-.pm-teks b { font-size: 28px; line-height: 1.15; margin: 2px 0 2px; color: #173f2b; } .m-postf .pm-teks b { color: #16406e; }
-.pm-teks small { font-size: 14px; color: var(--kelabu); }
-.pm-isi { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
-.pm-isi span { font-size: 12px; background: #f1f4f2; border-radius: 999px; padding: 3px 10px; color: var(--kelabu); }
-.pm-kaki { align-self: stretch; margin-top: auto !important; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #e3e8e5; margin: 0 -22px; padding: 12px 22px; font-size: 12.5px; color: var(--kelabu); }
-.pm-buka { font-weight: 700; color: var(--hijau); font-size: 13.5px; } .m-postf .pm-buka { color: #16406e; }
-.pilih-modul:hover .pm-kaki { background: #f8faf9; }
-@media (max-width: 640px) { .pilih-grid { grid-template-columns: 1fr; } }
+.pilih-panel { max-width: 520px; margin-top: 22px; padding: 10px; border-radius: 14px; box-shadow: 0 6px 22px rgba(15, 47, 85, .22);
+  background: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1.6px) 0 0 / 14px 14px, repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 12px), linear-gradient(160deg, #16406e 0%, #0f2f55 100%); }
+.pilih-tab { display: flex; gap: 8px; padding: 5px; background: rgba(0,0,0,.22); border-radius: 10px; }
+.pilih-tab button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; color: #dbe7f5; font: inherit; padding: 16px 10px; border-radius: 8px; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.pilih-tab button b { font-size: 22px; letter-spacing: .3px; } .pilih-tab button small { font-size: 12.5px; color: #9fb8d6; }
+.pilih-tab button:hover, .pilih-tab button:focus-visible { background: #fff; color: #16406e; box-shadow: 0 2px 6px rgba(0,0,0,.3); outline: none; }
+.pilih-tab button:hover small, .pilih-tab button:focus-visible small { color: #5b7290; }
 .sidebar .tajuk-sistem { font-size: 15px; font-weight: 700; color: #fff; padding: 8px 12px 4px; }
 /* Penentuan Rawatan Silvikultur (Post-F) */
 .rw-kepala { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }

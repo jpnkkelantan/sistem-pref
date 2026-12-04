@@ -1087,15 +1087,15 @@
     if (isPF()) {
       const P = PF.PIAWAI, Lh = PF.LUAS;
       VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
-        <div class="makluman info">Nilai diambil daripada Manual Perhutanan BAB 18 (Jadual 18.1, Jadual 18.4, Lampiran 18.16). <b>Nilai dikunci dan tidak boleh diubah.</b></div>
-        <div class="grid g2"><div class="kad"><h2>Saiz petak inventori (Jadual 18.1)</h2><table class="t"><thead><tr><th>Petak</th><th>Ukuran</th><th class="n">Keluasan (ha)</th><th>Yang dibanci</th></tr></thead><tbody>
+        <div class="makluman info">Nilai diambil daripada Manual Perhutanan. <b>Nilai dikunci dan tidak boleh diubah.</b></div>
+        <div class="grid g2"><div class="kad"><h2>Saiz petak inventori</h2><table class="t"><thead><tr><th>Petak</th><th>Ukuran</th><th class="n">Keluasan (ha)</th><th>Yang dibanci</th></tr></thead><tbody>
           <tr><td>Utama</td><td>50 m × 20 m</td><td class="n">${Lh.utama}</td><td>Pokok >30 cm, pepanjat, bertam, buluh, palma, resam, halia, pisang</td></tr>
           <tr><td>Kedua</td><td>25 m × 20 m</td><td class="n">${Lh.kedua}</td><td>Pokok >15-30 cm dan pepanjatnya</td></tr>
           <tr><td>Ketiga</td><td>10 m × 10 m</td><td class="n">${Lh.ketiga}</td><td>Kayu jaras kecil >5-15 cm</td></tr>
           <tr><td>Keempat</td><td>5 m × 5 m</td><td class="n">${Lh.keempat}</td><td>Anak pokok >1.5 m tinggi - 5 cm</td></tr>
           <tr><td>Kelima</td><td>2 m × 2 m</td><td class="n">${Lh.kelima}</td><td>Anak benih 15 cm - 1.5 m tinggi</td></tr></tbody></table>
           <p class="nota">Nilai sehektar = bilangan pokok ÷ (bilangan petak × keluasan petak). Luas pangkal (BA) = π × D² / 40 000.</p></div>
-        <div class="kad"><h2>Piawai & faktor setara (Jadual 18.4)</h2><table class="t"><tbody>
+        <div class="kad"><h2>Piawai & faktor setara</h2><table class="t"><tbody>
           <tr><td>Pokok >45 cm status 1</td><td class="n">≥ ${P.p45} pokok/ha</td></tr>
           <tr><td>Pokok >30-45 cm status 1 (+ setara >45 cm × ${P.setara30})</td><td class="n">≥ ${P.p30} pokok/ha</td></tr>
           <tr><td>Pokok >15-30 cm status 1 (+ setara >30-45 cm × ${P.setara15})</td><td class="n">≥ ${P.p15} pokok/ha</td></tr>

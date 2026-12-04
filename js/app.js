@@ -340,10 +340,10 @@
         <div class="makluman info" style="margin-top:12px">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}
       <section class="kad projek-kad">
         <div class="kp"><h2>Projek</h2><span class="kiraan">${list.length}</span><div class="ruang"></div>
-          <button class="btn teks" id="bContoh">Muat data contoh</button>
+          <button class="btn utama" id="bBaru">+ Projek baharu</button>
           <button class="btn" id="bBukaFail">${IKON('importFail')} Import fail</button>
           <button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua</button>
-          <button class="btn utama" id="bBaru">+ Projek baharu</button></div>
+          <button class="btn teks" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="senarai-projek"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th class="tdk">Tindakan</th></tr></thead><tbody>
           ${papar.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td><div class="nama"><b>${esc(p.nama)}</b>${p.id === projId ? '<span class="tag ok">Dibuka</span>' : ''}</div></td>
             <td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td><td>${tarikh(p.kemaskini)}</td>

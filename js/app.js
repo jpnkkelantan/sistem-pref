@@ -382,7 +382,7 @@
     daerah: `<label class="f">${labelD}</label><select data-sel="daerah" name="daerah">${daerahOptions(h.daerah)}</select>`
   });
 
-  const TEMPLAT_PF = '<a href="templat/Kad_Inventori_Post-F.xlsx" download>Muat turun Kad Inventori</a>';
+  const TEMPLAT_PF = '<a href="templat/Kad_Inventori_Post-F.xlsx" download>Muat turun Kad Inventori Post-F</a>';
   const TEMPLAT_PREF = '<a href="templat/Kad_Inventori_Pre-F.xlsx" download>Muat turun Kad Inventori Pre-F</a>';
   async function newProjectDialog() {
     const F = hskFieldsHTML({ hsk: '', daerah: '' }, 'Hutan Simpan Kekal', 'Daerah / Jajahan');

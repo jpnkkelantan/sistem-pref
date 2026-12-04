@@ -865,32 +865,56 @@
   VIEWS.semakan = function () {
     validasi = null; const v = getValidasi(); updateBadge();
     const ral = v.filter(x => x.level === 'ralat').length, am = v.length - ral, kos = v.filter(x => x.kosong).length;
-    const jenis = [...new Set(v.map(x => x.jenis))];
+    // Kategori senarai semak: kumpulan jenis semakan (Pre-F dan Post-F)
+    const KAT = isPF() ? [
+      ['Maklumat kawasan', ['Maklumat kawasan']], ['Petak & urutan', ['Petak', 'Urutan']], ['Kod spesies', ['Spesies']], ['Diameter', ['Diameter']],
+      ['Status, kualiti & unggul', ['Status', 'Unggul', 'Balak', 'Kualiti', 'Silara']], ['Kesuburan', ['Kesuburan']], ['Pepanjat', ['Pepanjat']],
+      ['Gangguan & anak pokok', ['Bertam', 'Buluh', 'Palma', 'Resam', 'Halia', 'Pisang', 'Anak pokok/benih']]
+    ] : [
+      ['Maklumat kawasan', ['Maklumat kawasan']], ['Petak & urutan', ['Petak', 'Urutan']], ['Kod spesies', ['Spesies']], ['Diameter', ['Diameter']],
+      ['Balak & kualiti', ['Balak', 'Kualiti']], ['Kesuburan', ['Kesuburan']], ['Pepanjat', ['Pepanjat']], ['Resam & anak benih', ['Resam', 'Anak benih']]
+    ];
+    const katOf = j => { const k = KAT.find(k => k[1].indexOf(j) >= 0); return k ? k[0] : 'Lain-lain'; };
+    v.forEach(x => { x.kat = katOf(x.jenis); });
+    if (v.some(x => x.kat === 'Lain-lain')) KAT.push(['Lain-lain', []]);
+    if (!/^(semua|ralat|amaran|kosong|kat:.+)$/.test(st.semak) || (/^kat:/.test(st.semak) && !v.some(x => 'kat:' + x.kat === st.semak))) st.semak = 'semua';
     const f = st.semak;
-    const rows = v.filter(x => f === 'semua' || x.level === f || x.jenis === f || (f === 'kosong' && x.kosong));
-    const s = E.stats(proj);
-    VIEW.innerHTML = `<h1 style="margin-bottom:18px">Semakan Data</h1>
-      <div class="grid g4" style="margin-bottom:16px">
-        <div class="stat"><div class="n" style="color:${ral ? 'var(--merah)' : 'var(--hijau)'}">${ral}</div><div class="l">Ralat (mesti dibetulkan)</div></div>
-        <div class="stat"><div class="n" style="color:${am ? 'var(--kuning)' : 'var(--hijau)'}">${am}</div><div class="l">Amaran (sila sahkan)</div></div>
-        <div class="stat"><div class="n" style="color:${kos ? 'var(--kuning)' : 'var(--hijau)'}">${kos}</div><div class="l">Ruangan belum diisi</div></div>
-        <div class="stat"><div class="n">${s.trees}</div><div class="l">Pokok direkod (${s.plots} petak)</div></div></div>
-      ${kos ? `<div class="makluman amaran"><b>Kemasukan data belum lengkap.</b> ${kos} ruangan wajib masih kosong (cth. kod spesies, bil. balak, kualiti, kesuburan, maklumat kawasan). Ruangan ini ditanda <span style="background:var(--merah-muda);border:1px solid var(--merah);padding:0 6px;border-radius:4px">merah</span> atau <span style="background:var(--kuning-muda);border:1px solid #d8a200;padding:0 6px;border-radius:4px">kuning</span> di skrin Kemasukan Data.</div>` : ''}
-      ${!v.length ? '<div class="makluman ok"><b>Tiada kesalahan dalam data ini.</b></div>' : ''}
-      <div class="kad"><div class="baris-btn" style="margin-bottom:10px">
-        <button class="btn kecil ${f === 'semua' ? 'utama' : ''}" data-f="semua">Semua (${v.length})</button>
-        <button class="btn kecil ${f === 'ralat' ? 'utama' : ''}" data-f="ralat">Ralat (${ral})</button>
-        <button class="btn kecil ${f === 'amaran' ? 'utama' : ''}" data-f="amaran">Amaran (${am})</button>
-        ${kos ? `<button class="btn kecil ${f === 'kosong' ? 'utama' : ''}" data-f="kosong">Belum diisi (${kos})</button>` : ''}
-        ${jenis.map(j => `<button class="btn kecil ${f === j ? 'utama' : ''}" data-f="${esc(j)}">${esc(j)} (${v.filter(x => x.jenis === j).length})</button>`).join('')}
-        <div class="ruang"></div><button class="btn kecil" id="bSemakCSV">Eksport senarai</button></div>
-        ${rows.length ? `<div class="skrol"><table class="t"><thead><tr><th>Tahap</th><th class="n">Garisan</th><th class="n">Petak</th><th>Jenis</th><th>Keterangan</th><th></th></tr></thead><tbody>
-          ${rows.slice(0, 2000).map(x => `<tr class="klik" data-pi="${x.pi}" data-ti="${x.ti}" data-jenis="${esc(x.jenis)}"><td><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</td><td class="n">${x.g}</td><td class="n">${x.p}</td><td>${esc(x.jenis)}</td><td>${esc(x.msg)}</td><td><span class="nota">Betulkan →</span></td></tr>`).join('')}
-          </tbody></table></div>${rows.length > 2000 ? `<div class="nota">Memaparkan 2000 daripada ${rows.length}.</div>` : ''}` : '<div class="kosong">Tiada item.</div>'}
-      </div>`;
-    $$('[data-f]', VIEW).forEach(b => b.onclick = () => { st.semak = b.dataset.f; VIEWS.semakan(); });
+    const rows = v.filter(x => f === 'semua' || x.level === f || (f === 'kosong' && x.kosong) || f === 'kat:' + x.kat);
+    const s = E.stats(proj), h = proj.header || {};
+    const kp = ral ? 'gagal' : am ? 'sahkan' : 'lulus', kt = ral ? 'BETULKAN' : am ? 'SAHKAN' : 'LULUS';
+    const kk = ral ? `${ral} ralat mesti dibetulkan sebelum laporan dijana` : am ? `${am} amaran perlu disahkan` : 'Data sedia untuk laporan';
+    const kini = new Date(), masa = kini.toLocaleDateString('ms-MY') + ' · ' + kini.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' });
+    const sel = (l, n, c) => `<div><span class="lbl">${l}</span><div class="a ${n ? c : ''}">${n}</div></div>`;
+    const semak = KAT.map(([k]) => {
+      const xs = v.filter(x => x.kat === k), lv = xs.some(x => x.level === 'ralat') ? 'ralat' : xs.length ? 'amaran' : 'ok';
+      return `<button class="gs ${lv} ${f === 'kat:' + k ? 'on' : ''}" ${xs.length ? `data-f="kat:${esc(k)}"` : 'disabled'}><span class="x">${lv === 'ok' ? '✓' : lv === 'ralat' ? '✕' : '!'}</span><span>${esc(k)}</span>${xs.length ? `<span class="bil">${xs.length}</span>` : ''}</button>`;
+    }).join('');
+    // Senarai isu dikumpul mengikut garisan & petak
+    let senarai = '';
+    if (!v.length) senarai = `<div class="ss-bersih"><span class="x">✓</span><div><b>Tiada kesalahan dalam data ini.</b><br>Semua ${KAT.length} kategori semakan lulus. Teruskan ke <a href="#" data-go="${isPF() ? 'laporanPf' : 'laporan'}">Laporan</a>.</div></div>`;
+    else if (!rows.length) senarai = '<div class="kosong">Tiada item.</div>';
+    else {
+      const kump = new Map();
+      rows.slice(0, 2000).forEach(x => { const key = x.pi >= 0 ? `Garisan ${x.g} · Petak ${x.p}` : x.jenis === 'Maklumat kawasan' ? 'Maklumat kawasan' : 'Keseluruhan data'; if (!kump.has(key)) kump.set(key, []); kump.get(key).push(x); });
+      kump.forEach((xs, key) => {
+        senarai += `<div class="ss-kump">${esc(key)}</div>` + xs.map(x => `<div class="ss-baris klik" data-pi="${x.pi}" data-ti="${x.ti}" data-jenis="${esc(x.jenis)}">
+          <div><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</div><span class="lok">${esc(x.jenis)}</span><span>${esc(x.msg)}</span><span class="pergi">Betulkan →</span></div>`).join('');
+      });
+      if (rows.length > 2000) senarai += `<div class="nota" style="padding:10px 16px">Memaparkan 2000 daripada ${rows.length}.</div>`;
+    }
+    const tab = (id, l, n) => `<button class="${f === id ? 'on' : ''}" data-f="${id}">${l}<i>${n}</i></button>`;
+    VIEW.innerHTML = `<h1>Semakan Data</h1><p class="sub">Semakan automatik ke atas kad inventori dan maklumat kawasan.</p>
+      <div class="ss ${ral ? 'ada-ralat' : am ? 'ada-amaran' : ''}"><div class="kepala"><div class="kiri"><div class="org">Laporan semakan data</div>
+          <div class="tajuk">${esc(projName(proj))}${h.hsk ? ' · ' + esc(h.hsk) : ''}</div><div class="ket">Disemak ${masa} · ${kk}</div></div>
+        <div class="keputusan ${kp}"><span class="lbl">Keputusan</span><span class="k">${kt}</span></div></div>
+        <div class="sel">${sel('Ralat', ral, 'm')}${sel('Amaran', am, 'k')}${sel('Belum diisi', kos, 'k')}<div><span class="lbl">Pokok direkod</span><div class="a">${s.trees}</div></div><div><span class="lbl">Petak</span><div class="a">${s.plots}</div></div></div></div>
+      <div class="ss-semak"><div class="tj"><span class="lbl">Senarai semak</span><span>${KAT.length} kategori diperiksa${v.length ? ' · klik kategori untuk tapis' : ''}</span></div><div class="grid-semak">${semak}</div></div>
+      <div class="ss-isu"><div class="ss-tab">${tab('semua', 'Semua', v.length)}${tab('ralat', 'Ralat', ral)}${tab('amaran', 'Amaran', am)}${tab('kosong', 'Belum diisi', kos)}
+        ${f.indexOf('kat:') === 0 ? `<button class="on" data-f="semua" title="Buang tapisan">${esc(f.slice(4))} ✕</button>` : ''}<span class="ruang"></span><button class="btn kecil" id="bSemakCSV">Eksport senarai</button></div>${senarai}</div>`;
+    $$('[data-f]', VIEW).forEach(b => b.onclick = () => { st.semak = st.semak === b.dataset.f && b.dataset.f.indexOf('kat:') === 0 ? 'semua' : b.dataset.f; VIEWS.semakan(); });
+    $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     // Item tanpa petak khusus (pi < 0): maklumat kawasan -> Maklumat Kawasan; selainnya (cth. belum ada pokok) -> Kemasukan Data, petak pertama
-    $$('tr[data-pi]', VIEW).forEach(tr => tr.onclick = () => +tr.dataset.pi >= 0 ? go('data', { plotIdx: +tr.dataset.pi, fokusPokok: +tr.dataset.ti })
+    $$('.ss-baris[data-pi]', VIEW).forEach(tr => tr.onclick = () => +tr.dataset.pi >= 0 ? go('data', { plotIdx: +tr.dataset.pi, fokusPokok: +tr.dataset.ti })
       : tr.dataset.jenis === 'Maklumat kawasan' ? go('kawasan') : go('data', { plotIdx: 0, fokusPokok: 0 }));
     $('#bSemakCSV').onclick = () => download('semakan_' + safeName(projName(proj)) + '.csv', '﻿Tahap,Garisan,Petak,Jenis,Keterangan\r\n' + v.map(x => [x.level, x.g, x.p, x.jenis, '"' + x.msg.replace(/"/g, '""') + '"'].join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   };

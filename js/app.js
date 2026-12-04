@@ -542,7 +542,7 @@
     const h = proj.header;
     const fld = (k, lbl, ph, type, nota) => `<div class="medan"><label class="f">${lbl}</label><input type="${type || 'text'}" ${type === 'number' ? 'step="0.01"' : ''} data-h="${k}" value="${esc(k === 'kompatmen' ? E.noKomp(h[k]) : h[k])}" placeholder="${esc(ph || '')}">${nota ? `<div class="nota" style="margin-top:3px">${nota}</div>` : ''}</div>`;
     const F = hskFieldsHTML(h, 'Baris 3 - Hutan Simpan Kekal', 'Baris 5 - Daerah / Jajahan');
-    VIEW.innerHTML = `<h1>Maklumat Kawasan</h1><p class="sub">Maklumat ini dicetak pada kepala setiap jadual laporan.</p>
+    VIEW.innerHTML = `<h1>Maklumat Kawasan</h1><p class="sub">Maklumat ini dicetak pada Header setiap jadual laporan.</p>
       <div class="grid g2"><div class="kad" id="kadTajuk"><h2>Tajuk laporan</h2>
         ${fld('jabatan', 'Baris 1 - Jabatan', 'JABATAN PERHUTANAN NEGERI ...')}
         ${fld('tajuk', 'Baris 2 - Tajuk', 'INVENTORI HUTAN SEBELUM TEBANGAN (Pre-F Inventory).')}

@@ -202,10 +202,39 @@
     });
   }
   const safeName = s => (s || 'projek').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'projek';
-  function saveProjectFile() {
+  // Simpan Fail ke FAIL YANG SAMA bagi setiap projek (Chrome / Edge di komputer: File System Access API).
+  // Pemegang fail (file handle) disimpan dalam IndexedDB mengikut id projek; simpanan seterusnya menulis ganti fail itu.
+  // Pelayar tanpa sokongan (telefon, Firefox, Safari) kekal memuat turun salinan baharu seperti sebelum ini.
+  const BOLEH_TULIS = typeof window.showSaveFilePicker === 'function';
+  const IDB = (() => {
+    let dbP = null;
+    const db = () => dbP || (dbP = new Promise((ok, gagal) => { const r = indexedDB.open('sph-fail', 1); r.onupgradeneeded = () => r.result.createObjectStore('pemegang'); r.onsuccess = () => ok(r.result); r.onerror = () => gagal(r.error); }));
+    const op = (mod, fn) => db().then(d => new Promise((ok, gagal) => { const tx = d.transaction('pemegang', mod), q = fn(tx.objectStore('pemegang')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => gagal(tx.error); }));
+    return { get: k => op('readonly', s => s.get(k)).catch(() => null), set: (k, v) => op('readwrite', s => s.put(v, k)).catch(() => {}), del: k => op('readwrite', s => s.delete(k)).catch(() => {}) };
+  })();
+  const JENIS_FAIL = [{ description: 'Fail projek Sistem Pengurusan Hutan', accept: { 'application/json': ['.prefjson'] } }];
+  async function tulisPemegang(h, isi) {
+    if (await h.queryPermission({ mode: 'readwrite' }) !== 'granted' && await h.requestPermission({ mode: 'readwrite' }) !== 'granted') return false;
+    const w = await h.createWritable(); await w.write(isi); await w.close(); return true;
+  }
+  async function saveProjectFile(sebagai) {
     if (!proj) return;
     saveNow();
-    download(safeName(projName(proj)) + '.prefjson', JSON.stringify(proj, null, 1), 'application/json');
+    const isi = JSON.stringify(proj, null, 1), nama = safeName(projName(proj)) + '.prefjson', id = projId;
+    if (!BOLEH_TULIS) { download(nama, isi, 'application/json'); return; }
+    try {
+      let h = sebagai ? null : await IDB.get(id);
+      if (h) {
+        try { if (await tulisPemegang(h, isi)) { toast('Disimpan ke fail yang sama: ' + h.name); return; } }
+        catch (e) { h = null; } // fail telah dipindah / dipadam: pilih lokasi semula
+      }
+      h = await window.showSaveFilePicker({ suggestedName: nama, types: JENIS_FAIL });
+      await tulisPemegang(h, isi); await IDB.set(id, h);
+      toast('Fail disimpan: ' + h.name + '. Simpanan seterusnya akan dikemas kini dalam fail ini.');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return; // pengguna batal
+      download(nama, isi, 'application/json');
+    }
   }
 
   /* ------------------------------ NAVIGASI ----------------------------- */
@@ -245,7 +274,7 @@
   }
   const nPokok = p => p.pokok.filter(t => !E.isEmptyTree(t)).length;
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveProjectFile(); }
+    if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveProjectFile(e.shiftKey); }
     if (e.ctrlKey && e.key === 'p' && view === 'laporan') { /* biar pelayar cetak */ }
   });
 
@@ -320,7 +349,7 @@
             <td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td><td>${tarikh(p.kemaskini)}</td>
             <td class="tdk"><button class="ib" data-buka="${p.id}" title="Buka" aria-label="Buka">${IKON('folder')}</button><button class="ib" data-salin="${p.id}" title="Salin" aria-label="Salin">${IKON('salin')}</button><button class="ib bahaya" data-padam="${p.id}" title="Padam" aria-label="Padam">${IKON('padam')}</button></td></tr>`).join('')}
           </tbody></table></div>${list.length > HAD ? `<button class="lihat-semua" id="bSemuaProjek">${semuaProjek ? 'Tunjuk 5 terkini sahaja' : `Lihat semua projek (${list.length})`}</button>` : ''}` : '<div class="kosong">Belum ada projek.</div>'}
-        <div class="kaki-nota">${IKON('info')}<div>Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</div></div>
+        <div class="kaki-nota">${IKON('info')}<div>Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka${BOLEH_TULIS ? ' (di komputer, simpanan seterusnya dikemas kini dalam fail yang sama; Ctrl+Shift+S untuk simpan sebagai fail lain)' : ''}, atau <b>Sandaran semua</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</div></div>
       </section>
       <div class="tajuk-seksyen"><h2>Aliran kerja</h2><span class="nota">${proj ? 'Klik langkah untuk terus ke halaman berkenaan' : 'Buka atau cipta projek untuk bermula'}</span></div>
       <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikw w-${l.ik}">${IKON_WARNA(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>`;
@@ -339,7 +368,7 @@
       const it = listProjects().find(x => x.id === b.dataset.padam);
       if (!await confirmBox('Padam projek', `Padam projek <b>${esc(it ? it.nama : '')}</b> daripada komputer ini? Tindakan ini tidak boleh dibatalkan. Pastikan anda telah menyimpan fail sandaran jika perlu.`, 'Padam')) return;
       if (projId === b.dataset.padam) { clearTimeout(saveTimer); saveTimer = null; } else flushSave();
-      localStorage.removeItem(LSP(b.dataset.padam)); writeIndex(listProjects().filter(x => x.id !== b.dataset.padam));
+      localStorage.removeItem(LSP(b.dataset.padam)); IDB.del(b.dataset.padam); writeIndex(listProjects().filter(x => x.id !== b.dataset.padam));
       if (projId === b.dataset.padam) { proj = null; projId = null; setNama('-'); $('#statusSimpan').textContent = ''; updateBadge(); }
       go('utama');
     });
@@ -440,14 +469,25 @@
 
   async function openProjectFile() {
     // tiada penapis jenis fail: telefon Android tidak mengenali sambungan .prefjson
-    const f = await pickFile(''); if (!f) return;
+    // Komputer (Chrome/Edge): pemegang fail diingati supaya Simpan Fail seterusnya menulis ganti fail yang dibuka
+    let f = null, h = null;
+    if (typeof window.showOpenFilePicker === 'function') {
+      try { [h] = await window.showOpenFilePicker(); const fl = await h.getFile(); f = { name: fl.name, text: await fl.text() }; }
+      catch (e) { if (e && e.name === 'AbortError') return; f = null; h = null; }
+    }
+    if (!f) f = await pickFile(''); if (!f) return;
     try {
       const p = JSON.parse(f.text);
       if (Array.isArray(p.projek)) { // fail sandaran penuh
         p.projek.forEach(x => setProject(x)); toast(`${p.projek.length} projek dipulihkan.`); go('utama'); return;
       }
       if (!p.plots) throw new Error('format');
-      setProject(p); toast(`Fail projek ${jenisOf(p) === 'postf' ? 'Post-F' : 'Pre-F'} dibuka: ${f.name}`); go('utama');
+      // fail yang sama sudah dibuka sebelum ini: kemas kini projek itu, bukan cipta projek pendua
+      const sama = h && (await Promise.all(listProjects().map(async x => { const g = await IDB.get(x.id); return g && await g.isSameEntry(h) ? x.id : null; }))).find(Boolean);
+      if (sama) { flushSave(); proj = normalise(p); projId = sama; st.plotIdx = 0; validasi = null; rebuildSI(); setModul(jenisOf(proj), true); saveNow(); setNama(projName(proj)); updateBadge(); localStorage.setItem(lsLast(jenisOf(proj)), sama); }
+      else setProject(p);
+      if (h) IDB.set(projId, h);
+      toast(`Fail projek ${jenisOf(p) === 'postf' ? 'Post-F' : 'Pre-F'} dibuka: ${f.name}`); go('utama');
     } catch (e) { toast('Fail bukan fail projek PRE-F yang sah.', true); }
   }
 

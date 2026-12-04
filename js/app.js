@@ -885,11 +885,13 @@
         ${jenis.map(j => `<button class="btn kecil ${f === j ? 'utama' : ''}" data-f="${esc(j)}">${esc(j)} (${v.filter(x => x.jenis === j).length})</button>`).join('')}
         <div class="ruang"></div><button class="btn kecil" id="bSemakCSV">Eksport senarai</button></div>
         ${rows.length ? `<div class="skrol"><table class="t"><thead><tr><th>Tahap</th><th class="n">Garisan</th><th class="n">Petak</th><th>Jenis</th><th>Keterangan</th><th></th></tr></thead><tbody>
-          ${rows.slice(0, 2000).map(x => `<tr class="klik" data-pi="${x.pi}" data-ti="${x.ti}"><td><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</td><td class="n">${x.g}</td><td class="n">${x.p}</td><td>${esc(x.jenis)}</td><td>${esc(x.msg)}</td><td><span class="nota">Betulkan →</span></td></tr>`).join('')}
+          ${rows.slice(0, 2000).map(x => `<tr class="klik" data-pi="${x.pi}" data-ti="${x.ti}" data-jenis="${esc(x.jenis)}"><td><span class="tag ${x.level}">${x.level}</span>${x.kosong ? ' <span class="tag">belum diisi</span>' : ''}</td><td class="n">${x.g}</td><td class="n">${x.p}</td><td>${esc(x.jenis)}</td><td>${esc(x.msg)}</td><td><span class="nota">Betulkan →</span></td></tr>`).join('')}
           </tbody></table></div>${rows.length > 2000 ? `<div class="nota">Memaparkan 2000 daripada ${rows.length}.</div>` : ''}` : '<div class="kosong">Tiada item.</div>'}
       </div>`;
     $$('[data-f]', VIEW).forEach(b => b.onclick = () => { st.semak = b.dataset.f; VIEWS.semakan(); });
-    $$('tr[data-pi]', VIEW).forEach(tr => tr.onclick = () => +tr.dataset.pi < 0 ? go(proj.plots.length ? 'kawasan' : 'data') : go('data', { plotIdx: +tr.dataset.pi, fokusPokok: +tr.dataset.ti }));
+    // Item tanpa petak khusus (pi < 0): maklumat kawasan -> Maklumat Kawasan; selainnya (cth. belum ada pokok) -> Kemasukan Data, petak pertama
+    $$('tr[data-pi]', VIEW).forEach(tr => tr.onclick = () => +tr.dataset.pi >= 0 ? go('data', { plotIdx: +tr.dataset.pi, fokusPokok: +tr.dataset.ti })
+      : tr.dataset.jenis === 'Maklumat kawasan' ? go('kawasan') : go('data', { plotIdx: 0, fokusPokok: 0 }));
     $('#bSemakCSV').onclick = () => download('semakan_' + safeName(projName(proj)) + '.csv', '﻿Tahap,Garisan,Petak,Jenis,Keterangan\r\n' + v.map(x => [x.level, x.g, x.p, x.jenis, '"' + x.msg.replace(/"/g, '""') + '"'].join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   };
 

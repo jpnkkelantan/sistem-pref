@@ -18,6 +18,8 @@ a { color: var(--biru); }
 .topbar .logo { font-weight: 700; font-size: 16px; letter-spacing: .3px; display: flex; align-items: center; gap: 10px; }
 .topbar .logo svg { width: 26px; height: 26px; }
 .topbar .logo-img { height: 40px; width: auto; max-width: 60px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+/* logo jabatan (bujur, penuh) dikecilkan supaya tingginya sepadan secara visual dengan jata negeri */
+.topbar #logoAtasJabatan { height: 34px; }
 .kop { display: flex; gap: 16px; align-items: flex-start; }
 .kop .kop-teks { flex: 1; min-width: 0; }
 .kop img { height: 72px; width: auto; max-width: 110px; object-fit: contain; }
@@ -191,6 +193,7 @@ kbd { border: 1px solid #c5cec9; border-bottom-width: 2px; border-radius: 4px; p
   .topbar .status { display: none; }
   .topbar .logo { gap: 6px; font-size: 15px; }
   .topbar .logo-img { height: 34px; }
+  .topbar #logoAtasJabatan { height: 29px; }
   .sidebar { position: fixed; top: 52px; left: 0; bottom: 0; width: 270px; max-width: 85vw; z-index: 45; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 4px 0 18px rgba(0,0,0,.18); }
   body.menu-buka .sidebar { transform: none; }
   .latar-menu { position: fixed; inset: 52px 0 0 0; background: rgba(15,30,22,.4); z-index: 40; }

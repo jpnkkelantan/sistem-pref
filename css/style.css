@@ -303,6 +303,9 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
   .halaman .judul2 { margin-left: 0; }
 }
 
+/* Kandungan grid/editor tidak boleh menolak lajur melebihi lebar skrin */
+.grid > *, .editor > * { min-width: 0; }
+
 /* ---------- Telefon ---------- */
 @media (max-width: 640px) {
   body { font-size: 15px; }
@@ -350,6 +353,8 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
 
 /* Cetakan */
 @page { size: A4 landscape; margin: 10mm; }
+@media (max-width: 400px) { .topbar .projek { visibility: hidden; } }
+
 @media print {
   body { background: #fff; }
   .app { display: block; height: auto; }
@@ -426,6 +431,7 @@ body.modul-tiada .sidebar .tab-modul { display: none; }
 @media (max-width: 820px) {
   .ss .kepala { flex-direction: column; } .ss .keputusan { border-left: 0; border-top: 1px solid #c9d2cd; flex-direction: row; gap: 12px; padding: 10px 20px; }
   .ss .sel { grid-template-columns: repeat(2, 1fr); } .ss .sel > div { border-bottom: 1px solid #e3e8e5; }
+  .ss .sel > div:last-child:nth-child(odd) { grid-column: 1 / -1; border-bottom: 0; }
   .grid-semak { grid-template-columns: 1fr 1fr; } .gs:nth-child(4n) { border-right: 1px solid #e3e8e5; } .gs:nth-child(2n) { border-right: 0; }
   .ss-baris { grid-template-columns: 1fr auto; } .ss-baris > span:nth-child(3) { grid-column: 1 / -1; }
 }

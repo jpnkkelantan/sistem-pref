@@ -30,7 +30,7 @@
 
   const listProjects = () => { try { return JSON.parse(localStorage.getItem(LS_INDEX)) || []; } catch (e) { return []; } };
   function writeIndex(list) { localStorage.setItem(LS_INDEX, JSON.stringify(list)); }
-  function projName(p) { const h = p.header || {}; return (h.kompatmen || '').trim() || (h.namaFail || '').trim() || 'Projek tanpa nama'; }
+  function projName(p) { const h = p.header || {}; return E.namaKomp(h.kompatmen) || (h.namaFail || '').trim() || 'Projek tanpa nama'; }
   function saveNow() {
     if (!proj) return;
     proj.dikemaskini = new Date().toISOString();
@@ -398,7 +398,7 @@
       <div class="medan"><label class="f">Jabatan</label><input type="text" name="jabatan" value="JABATAN PERHUTANAN NEGERI KELANTAN"></div>
       <div class="medan">${F.daerah}</div>
       <div class="medan">${F.hsk}</div>
-      <div class="medan"><label class="f">Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. KOMPARTMEN 64"></div>
+      <div class="medan"><label class="f">No. Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. 64"></div>
       <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>
       <div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
         <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">${isPF() ? `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Hutan Selepas Tebangan). ${TEMPLAT_PF}` : `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F). ${TEMPLAT_PREF}`}</div></div>`,
@@ -412,7 +412,7 @@
     if (r.id !== 'ok') return;
     const cipta = () => {
       const p = projekBaharu();
-      p.header.jabatan = r.data.jabatan.toUpperCase(); p.header.kompatmen = r.data.kompatmen.toUpperCase(); p.header.hsk = r.data.hsk.toUpperCase(); p.header.daerah = r.data.daerah.toUpperCase();
+      p.header.jabatan = r.data.jabatan.toUpperCase(); p.header.kompatmen = E.noKomp(r.data.kompatmen.toUpperCase()); p.header.hsk = r.data.hsk.toUpperCase(); p.header.daerah = r.data.daerah.toUpperCase();
       if (!p.header.daerah && hskJajahan(p.header.hsk).length === 1) p.header.daerah = hskJajahan(p.header.hsk)[0]; p.header.keluasan = numv(r.data.keluasan);
       setProject(p); toast('Projek baharu dicipta.');
     };
@@ -502,7 +502,7 @@
     const h = proj.header;
     if (!h.ketuaPasukan && res.ketuaPasukan) h.ketuaPasukan = res.ketuaPasukan.toUpperCase();
     if (!h.tarikhInventori && res.tarikh) h.tarikhInventori = res.tarikh;
-    if (!h.kompatmen && res.komp) h.kompatmen = 'KOMPARTMEN ' + res.komp;
+    if (!h.kompatmen && res.komp) h.kompatmen = String(res.komp);
     st.plotIdx = 0; validasi = null; saveNow(); updateBadge(); setNama(projName(proj));
     toast(`Import kad banci selesai: ${res.plots.length} petak, ${nPokok} pokok.`);
     if (senyap && amaran.length) toast(amaran.length + ' amaran semasa import - lihat Semakan Data.', true);
@@ -515,7 +515,7 @@
     const pick = a => a[Math.floor(rnd() * a.length)];
     const dip = E.DATA.species.filter(s => s.d === 10).map(s => s.k), nd = E.DATA.species.filter(s => s.d === 11).map(s => s.k);
     const p = E.newProject();
-    Object.assign(p.header, { jabatan: 'JABATAN PERHUTANAN NEGERI KELANTAN', hsk: 'HSK CONTOH', kompatmen: 'KOMPARTMEN 99 (DATA CONTOH)', daerah: 'JAJAHAN KELANTAN TIMUR', tambahan: 'DATA REKAAN UNTUK LATIHAN SAHAJA', keluasan: 120, namaFail: 'CONTOH' });
+    Object.assign(p.header, { jabatan: 'JABATAN PERHUTANAN NEGERI KELANTAN', hsk: 'HSK CONTOH', kompatmen: '99 (DATA CONTOH)', daerah: 'JAJAHAN KELANTAN TIMUR', tambahan: 'DATA REKAAN UNTUK LATIHAN SAHAJA', keluasan: 120, namaFail: 'CONTOH' });
     for (let g = 1; g <= 5; g++) for (let q = 1; q <= 12; q++) {
       const pl = E.emptyPlot(g, q);
       const nb = 3 + Math.floor(rnd() * 7);
@@ -541,14 +541,14 @@
   /* ========================== MAKLUMAT KAWASAN ========================= */
   VIEWS.kawasan = function () {
     const h = proj.header;
-    const fld = (k, lbl, ph, type) => `<div class="medan"><label class="f">${lbl}</label><input type="${type || 'text'}" ${type === 'number' ? 'step="0.01"' : ''} data-h="${k}" value="${esc(h[k])}" placeholder="${esc(ph || '')}"></div>`;
+    const fld = (k, lbl, ph, type, nota) => `<div class="medan"><label class="f">${lbl}</label><input type="${type || 'text'}" ${type === 'number' ? 'step="0.01"' : ''} data-h="${k}" value="${esc(k === 'kompatmen' ? E.noKomp(h[k]) : h[k])}" placeholder="${esc(ph || '')}">${nota ? `<div class="nota" style="margin-top:3px">${nota}</div>` : ''}</div>`;
     const F = hskFieldsHTML(h, 'Baris 3 - Hutan Simpan Kekal', 'Baris 5 - Daerah / Jajahan');
     VIEW.innerHTML = `<h1>Maklumat Kawasan</h1><p class="sub">Maklumat ini dicetak pada kepala setiap jadual laporan.</p>
       <div class="grid g2"><div class="kad" id="kadTajuk"><h2>Tajuk laporan</h2>
         ${fld('jabatan', 'Baris 1 - Jabatan', 'JABATAN PERHUTANAN NEGERI ...')}
         ${fld('tajuk', 'Baris 2 - Tajuk', 'INVENTORI HUTAN SEBELUM TEBANGAN (Pre-F Inventory).')}
         <div class="medan">${F.hsk}</div>
-        ${fld('kompatmen', 'Baris 4 - Kompartmen', 'cth. KOMPARTMEN 64')}
+        ${fld('kompatmen', 'Baris 4 - No. Kompartmen', 'cth. 64', '', 'Taip nombor sahaja. Perkataan <b>KOMPARTMEN</b> ditambah automatik pada banner dan laporan.')}
         <div class="medan">${F.daerah}</div>
         ${fld('tambahan', 'Baris 6 - Tambahan (pilihan)', '')}
       </div><div class="kad"><h2>Maklumat lain</h2>
@@ -559,6 +559,7 @@
       </div></div>`;
     $$('[data-h]', VIEW).forEach(i => i.addEventListener('input', () => {
       proj.header[i.dataset.h] = i.type === 'number' ? numv(i.value) : (i.type === 'date' ? i.value : i.value.toUpperCase());
+      if (i.dataset.h === 'kompatmen') proj.header.kompatmen = E.noKomp(proj.header.kompatmen);
       if (i.type === 'text') { const p = i.selectionStart; i.value = i.value.toUpperCase(); i.setSelectionRange(p, p); }
       touch();
     }));

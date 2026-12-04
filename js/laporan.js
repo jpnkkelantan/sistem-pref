@@ -35,7 +35,7 @@
       <div style="margin:8px 0 0 14px">
         <div class="tajuk-baris">${esc(h.tajuk)}</div>
         ${h.hsk ? `<div class="tajuk-baris">${esc(h.hsk)}</div>` : ''}
-        <div class="tajuk-baris">${esc(h.kompatmen)}</div>
+        <div class="tajuk-baris">${esc(E.namaKomp(h.kompatmen))}</div>
         <div class="tajuk-baris">${esc(h.daerah)}</div>
         ${h.tambahan ? `<div class="tajuk-baris">${esc(h.tambahan)}</div>` : ''}
         <div class="tajuk-baris">---------------------------------------------------</div>

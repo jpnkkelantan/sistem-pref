@@ -403,7 +403,7 @@
     const rs = all.filter(k => RS_KOD.has(k)), bukan = all.filter(k => !RS_KOD.has(k));
     const p = E.newProject();
     p.jenis = 'postf';
-    Object.assign(p.header, { jabatan: 'JABATAN PERHUTANAN NEGERI KELANTAN', tajuk: 'INVENTORI HUTAN SELEPAS TEBANGAN (Post-F Inventory).', hsk: 'HSK CONTOH', kompatmen: 'KOMPARTMEN 98 (DATA CONTOH POST-F)', daerah: 'JAJAHAN KELANTAN TIMUR', tambahan: 'DATA REKAAN UNTUK LATIHAN SAHAJA', keluasan: 96, namaFail: 'CONTOH POST-F' });
+    Object.assign(p.header, { jabatan: 'JABATAN PERHUTANAN NEGERI KELANTAN', tajuk: 'INVENTORI HUTAN SELEPAS TEBANGAN (Post-F Inventory).', hsk: 'HSK CONTOH', kompatmen: '98 (DATA CONTOH POST-F)', daerah: 'JAJAHAN KELANTAN TIMUR', tambahan: 'DATA REKAAN UNTUK LATIHAN SAHAJA', keluasan: 96, namaFail: 'CONTOH POST-F' });
     const pokok = (d) => {
       const isRS = rnd() < 0.45, sp = isRS ? pick(rs) : pick(bukan);
       const t = E.emptyTree(sp, Math.round(d * 10) / 10);

@@ -224,7 +224,7 @@
     return h;
   }
   function exportLegacyHeader(h) {
-    return `06 ${(+h.keluasan || 0).toFixed(2)} HA.\r\n01${h.jabatan || ''}\r\n02${h.tajuk || ''}\r\n03${[h.kompatmen, h.hsk].filter(Boolean).join(' ')}\r\n` +
+    return `06 ${(+h.keluasan || 0).toFixed(2)} HA.\r\n01${h.jabatan || ''}\r\n02${h.tajuk || ''}\r\n03${[namaKomp(h.kompatmen), h.hsk].filter(Boolean).join(' ')}\r\n` +
       `04${h.daerah || ''}\r\n05${h.tambahan || ''}\r\n06---------------------------------------------------\r\n`;
   }
 
@@ -565,12 +565,17 @@
 
   function fmt(v, d) { d = d === undefined ? 2 : d; const n = +v || 0; return n.toFixed(d); }
 
+  // Kompartmen: pengguna hanya menaip nombor (cth. "64"); perkataan KOMPARTMEN ditambah automatik
+  // semasa dipaparkan / dicetak. Nilai lama yang sudah bermula dengan "KOMPARTMEN" kekal seperti asal.
+  function noKomp(v) { return String(v || '').trim().replace(/^KOMPARTMEN\s*/i, ''); }
+  function namaKomp(v) { const n = noKomp(v); return n ? 'KOMPARTMEN ' + n : ''; }
+
   const api = {
     DEFAULT_SETTINGS, ROWSETS, ROTAN, BULUH, ANAK_BENIH, RESAM, KOD_KUALITI, KOD_SUBUR, KOD_PEPANJAT, DATA,
     mergeSettings, KUNCI_UBAH, buildSpeciesIndex, speciesIndexes, emptyPlot, emptyTree, newProject,
     parseLegacyLine, parseLegacyFile, parseLegacyHeader, exportLegacyHeader, exportLegacyFile, filterPlots,
     classOf, BA, treeVolume, context, computeStand, rowsFor, cumulative, computeCuttingOptions, computeClimbers,
-    computeLogs, computeUnderstorey, validate, compareFiles, fieldName, stats, fmt, treeCategory, treeSlot, isSubB, abRows, isEmptyTree, LEGACY_LEN
+    computeLogs, computeUnderstorey, validate, compareFiles, fieldName, stats, fmt, noKomp, namaKomp, treeCategory, treeSlot, isSubB, abRows, isEmptyTree, LEGACY_LEN
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PrefEngine = api;

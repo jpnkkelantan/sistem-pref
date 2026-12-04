@@ -362,7 +362,7 @@
       <div class="medan"><label class="f">Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. KOMPARTMEN 64"></div>
       <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>
       <div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
-        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">${isPF() ? `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Hutan Selepas Tebangan). ${TEMPLAT_PF}` : 'Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).'}</div></div>`,
+        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">${isPF() ? `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Hutan Selepas Tebangan). ${TEMPLAT_PF}` : 'Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F).'}</div></div>`,
       [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Cipta', cls: 'utama' }]);
     bindHskDaerah($('.modal'), () => {});
     // Huruf besar automatik semasa menaip (seperti Maklumat Kawasan)
@@ -1194,7 +1194,7 @@
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Kad banci (Excel)</h2>
-      <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
+      <p>Kad Inventori Pre-F yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
       <h2>6. Saiz petak inventori</h2>
       <table class="t" style="max-width:720px"><thead><tr><th>Petak</th><th>Ukuran</th><th>Keluasan</th><th>Yang dibanci</th></tr></thead><tbody>
         <tr><td>Utama</td><td>50 m × 20 m</td><td>0.1 ha</td><td>Pokok ≥30 cm, pepanjat, bertam, palma, resam, rotan, buluh</td></tr>

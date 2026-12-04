@@ -296,13 +296,13 @@
       <div class="kad"><h2>Aliran kerja</h2>
         ${isPF() ? `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel (${TEMPLAT_PF}).</li>
+          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak.</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, status, unggul, kesuburan dan urutan garisan/petak.</li>
           <li><b>Laporan Format 1 - 4</b> - jana Format 1A - 4D, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran dan Jadual A, B, C.</li>
         </ol>` : `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel (${TEMPLAT_PREF}).</li>
+          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak.</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
           <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Had Batas Tebangan (SMS)</b> - bandingkan opsyen had batas tebangan dan lihat cadangan berdasarkan kriteria.</li>

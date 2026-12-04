@@ -209,9 +209,9 @@
         <button class="btn" data-go="semakan">${IKON('semakan')} Semak data</button>
         <button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
         <button class="btn" data-go="sms">${IKON('sms')} Had Batas Tebangan</button>
-      </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu, import kad banci (Excel), atau buka fail projek.</div>`}
+      </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
-        <button class="btn utama" id="bBaru">+ Projek baharu</button><button class="btn" id="bImportKad">${IKON('jadual')} Import Kad Banci</button>
+        <button class="btn utama" id="bBaru">+ Projek baharu</button>
         <button class="btn" id="bBukaFail">Import fail</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
         ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
           ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
@@ -223,14 +223,13 @@
       <div class="kad"><h2>Aliran kerja</h2>
         <ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau import kad banci (Excel).</li>
+          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel.</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
           <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Had Batas Tebangan (SMS)</b> - bandingkan opsyen had batas tebangan dan lihat cadangan berdasarkan kriteria.</li>
         </ol></div>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;
-    $('#bImportKad').onclick = () => importKadFlow(proj ? 'kemaskini' : 'baru');
     $('#bBukaFail').onclick = openProjectFile;
     $('#bSandar').onclick = backupAllProjects;
     $('#bContoh').onclick = loadSample;
@@ -320,12 +319,15 @@
     $('#kadBaru').addEventListener('change', e => { failKad = Array.from(e.target.files || []); });
     const r = await pr;
     if (r.id !== 'ok') return;
-    const p = E.newProject();
-    p.header.jabatan = r.data.jabatan.toUpperCase(); p.header.kompatmen = r.data.kompatmen.toUpperCase(); p.header.hsk = r.data.hsk.toUpperCase(); p.header.daerah = r.data.daerah.toUpperCase();
-    if (!p.header.daerah && hskJajahan(p.header.hsk).length === 1) p.header.daerah = hskJajahan(p.header.hsk)[0]; p.header.keluasan = numv(r.data.keluasan);
-    setProject(p); toast('Projek baharu dicipta.');
-    if (failKad.length) { await importKadFlow('tambah', failKad, true); return; }
-    go('data');
+    const cipta = () => {
+      const p = E.newProject();
+      p.header.jabatan = r.data.jabatan.toUpperCase(); p.header.kompatmen = r.data.kompatmen.toUpperCase(); p.header.hsk = r.data.hsk.toUpperCase(); p.header.daerah = r.data.daerah.toUpperCase();
+      if (!p.header.daerah && hskJajahan(p.header.hsk).length === 1) p.header.daerah = hskJajahan(p.header.hsk)[0]; p.header.keluasan = numv(r.data.keluasan);
+      setProject(p); toast('Projek baharu dicipta.');
+    };
+    // Dengan kad banci: ringkasan & amaran dipaparkan dahulu; projek dicipta hanya selepas disahkan
+    if (failKad.length) { await importKadFlow('tambah', failKad, false, cipta); return; }
+    cipta(); go('data');
   }
   // Sandaran semua projek dalam satu fail (.prefjson, format PREF-2026-SANDARAN)
   function backupAllProjects() {
@@ -349,7 +351,7 @@
   }
 
   /* ------------------------- IMPORT KAD BANCI (EXCEL) ------------------------ */
-  async function importKadFlow(mode, files, senyap) {
+  async function importKadFlow(mode, files, senyap, cipta) {
     files = files || await pickFiles('.xlsx', true);
     if (!files || !files.length) return;
     const semua = [], gagal = [];
@@ -362,25 +364,26 @@
     const nPokok = res.plots.reduce((s, p) => s + p.pokok.length, 0), nAb = res.plots.reduce((s, p) => s + p.abList.length, 0);
     const amaran = gagal.concat(res.amaran);
     // petak dalam kad yang sudah wujud dalam projek semasa (garisan & petak sama)
-    const sudahAda = proj ? res.plots.filter(n => proj.plots.some(x => x.g === n.g && x.p === n.p)) : [];
+    const sudahAda = proj && !cipta ? res.plots.filter(n => proj.plots.some(x => x.g === n.g && x.p === n.p)) : [];
     if (mode === 'tambah' && sudahAda.length) mode = 'kemaskini';
     if (!senyap) {
-      const ok = await modal('Import Kad Banci', `
+      const ok = await modal(cipta ? 'Projek baharu - semak kad banci' : 'Import Kad Banci', `
         <p><b>${files.length}</b> fail, <b>${res.kad}</b> kad: <b>${res.plots.length}</b> petak, <b>${nPokok}</b> pokok, <b>${nAb}</b> rekod anak benih.</p>
         <div class="nota" style="margin-bottom:8px">${res.plots.map(p => `Garisan ${p.g} Petak ${p.p} (${p.pokok.length} pokok)`).slice(0, 8).join(' · ')}${res.plots.length > 8 ? ' …' : ''}</div>
         ${amaran.length ? `<div class="makluman amaran">${amaran.slice(0, 6).map(esc).join('<br>')}${amaran.length > 6 ? `<br>… dan ${amaran.length - 6} lagi` : ''}</div>` : ''}
-        <div class="medan"><label class="f">Tindakan</label><select name="mode">
-          <option value="baru" ${mode === 'baru' ? 'selected' : ''}>Cipta projek baharu</option>
+        ${cipta ? '' : `<div class="medan"><label class="f">Tindakan</label><select name="mode">
+          ${proj ? '' : `<option value="baru" selected>Cipta projek baharu</option>`}
           ${proj ? `<option value="kemaskini" ${mode === 'kemaskini' ? 'selected' : ''}>Kemas kini petak dalam projek semasa (ganti petak yang sama, tambah petak baharu)</option>
           <option value="tambah" ${mode === 'tambah' ? 'selected' : ''}>Gabung ke petak sedia ada (pokok ditambah, bukan diganti)</option>
           <option value="ganti">Ganti SEMUA data projek semasa</option>` : ''}
-        </select></div>
+        </select></div>`}
         ${sudahAda.length ? `<div class="makluman info"><b>${sudahAda.length} petak</b> dalam kad ini sudah ada dalam projek (${sudahAda.slice(0, 5).map(p => `G${p.g}/P${p.p}`).join(', ')}${sudahAda.length > 5 ? ' …' : ''}). Pilih <b>Kemas kini petak</b> jika kad telah dibetulkan, supaya data lama diganti dan pokok tidak berganda.</div>` : ''}
         <p class="nota">Kad dengan garisan & petak yang sama dalam fail yang dipilih digabungkan ke petak yang sama.</p>`,
-        [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Import', cls: 'utama' }]);
+        [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: cipta ? 'Cipta projek' : 'Import', cls: 'utama' }]);
       if (ok.id !== 'ok') return;
-      mode = ok.data.mode;
+      if (!cipta) mode = ok.data.mode;
     }
+    if (cipta) { cipta(); mode = 'tambah'; }
     const baru = res.plots.map(pl => Object.assign(E.emptyPlot(), pl, { pokok: pl.pokok.map(t => Object.assign(E.emptyTree(), t)) }));
     if (mode === 'baru' || !proj) {
       const p = E.newProject(); p.header.jabatan = 'JABATAN PERHUTANAN NEGERI KELANTAN'; p.plots = baru; setProject(p);
@@ -481,9 +484,9 @@
         <span class="nota"><kbd>Enter</kbd> medan seterusnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya</span></div>
       <div class="editor"><div class="senarai-petak"><div class="atas">
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
-          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Import kad banci Excel (.xlsx)">${IKON('jadual')} Import Excel</button></div>
+          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Tambah atau kemas kini kad banci Excel (.xlsx) dalam projek ini">${IKON('jadual')} Import Kad Banci</button></div>
         </div><div class="isi" id="senaraiPetak">${listHTML(errPlots)}</div></div>
-        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau import kad banci (Excel) di halaman Utama.</div>'}</div></div>
+        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau klik <b>Import Kad Banci</b>.</div>'}</div></div>
       <datalist id="dlSpesies">${SI.species.map(s => `<option value="${s.k}" label="${esc(SI.names[s.n] || '')}">`).join('')}</datalist>`;
     $('#cariPetak').addEventListener('input', e => { st.cariPetak = e.target.value; $('#senaraiPetak').innerHTML = listHTML(errPlots); });
     $('#senaraiPetak').addEventListener('click', e => {
@@ -951,7 +954,7 @@
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Kad banci (Excel)</h2>
-      <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh diimport terus melalui <b>Import Kad Banci</b> di halaman Utama. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
+      <p>Kad Inventori Pre-F (Lampiran 4) yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
       <h2>6. Saiz petak inventori (BAB 17, Jadual 17.4)</h2>
       <table class="t" style="max-width:720px"><thead><tr><th>Petak</th><th>Ukuran</th><th>Keluasan</th><th>Yang dibanci</th></tr></thead><tbody>
         <tr><td>Utama</td><td>50 m × 20 m</td><td>0.1 ha</td><td>Pokok ≥30 cm, pepanjat, bertam, palma, resam, rotan, buluh</td></tr>

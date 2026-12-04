@@ -95,7 +95,7 @@
   function setModul(m, tanpaBuka) {
     modul = m;
     document.body.classList.toggle('modul-postf', m === 'postf');
-    if (m) localStorage.setItem('pref2026.modul', m);
+    document.body.classList.toggle('modul-tiada', !m);
     $$('[data-tab-modul]').forEach(b => b.classList.toggle('aktif', b.dataset.tabModul === m));
     $('.nama-sistem').textContent = m ? NAMA_MODUL[m] : 'Sistem Pengurusan Hutan';
     document.title = m === 'postf' ? 'Sistem POST-F - Inventori Hutan Selepas Tebangan' : (m === 'pref' ? 'Sistem PRE-F - Inventori Hutan Sebelum Tebangan' : 'Sistem Pengurusan Hutan');
@@ -188,8 +188,8 @@
   /* ------------------------------ NAVIGASI ----------------------------- */
   const VIEWS = {};
   function go(v, opts) {
-    if (!modul) setModul('pref');
-    if (!proj && v !== 'utama' && v !== 'bantuan') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
+    if (!modul && v !== 'bantuan') v = 'kosong';
+    if (!proj && v !== 'utama' && v !== 'bantuan' && v !== 'kosong') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
     if (view === 'data' && proj) cleanEmptyTrees(st.plotIdx);
     view = v; Object.assign(st, opts || {});
     $$('#sidebar a').forEach(a => a.classList.toggle('aktif', a.dataset.v === v));
@@ -218,6 +218,13 @@
     if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveProjectFile(); }
     if (e.ctrlKey && e.key === 'p' && view === 'laporan') { /* biar pelayar cetak */ }
   });
+
+  /* Tiada modul dipilih: skrin kosong sehingga tab Pre-F / Post-F diklik */
+  VIEWS.kosong = function () {
+    VIEW.innerHTML = `<div class="skrin-kosong"><h1>Sistem Pengurusan Hutan</h1>
+      <p class="sub">JABATAN PERHUTANAN NEGERI KELANTAN</p>
+      <p>Pilih <b>Pre-F</b> atau <b>Post-F</b> di menu sisi untuk bermula.</p></div>`;
+  };
 
   /* ================================ UTAMA ============================== */
   VIEWS.utama = function () {
@@ -1205,11 +1212,12 @@
     if (window.outerWidth >= screen.availWidth - 8 && window.outerHeight >= screen.availHeight - 8) return;
     try { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } catch (e) { /* diabaikan */ }
   })();
-  // Buka terus modul terakhir digunakan (Pre-F jika kali pertama)
-  setModul(localStorage.getItem('pref2026.modul') === 'postf' ? 'postf' : 'pref');
+  // Tiada modul dibuka semasa mula; pengguna memilih Pre-F / Post-F di menu sisi
+  setModul(null);
   // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai
   probeLogoFiles(() => { applyLogos(); if (view === 'kawasan' || view === 'laporan') VIEWS[view](); });
-  go('utama');
+  go('kosong');
+  if (window.matchMedia('(max-width: 900px)').matches) menu(true);
   // Komputer: beforeunload. Telefon: pagehide / visibilitychange (apabila aplikasi ditukar atau skrin dikunci)
   window.addEventListener('beforeunload', flushSave);
   window.addEventListener('pagehide', flushSave);

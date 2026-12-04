@@ -261,6 +261,9 @@ kbd { border: 1px solid #c5cec9; border-bottom-width: 2px; border-radius: 4px; p
 
 /* ---------------- Sistem Pengurusan Hutan: modul Pre-F / Post-F ---------------- */
 body.modul-postf .sidebar [data-modul="pref"], body:not(.modul-postf) .sidebar [data-modul="postf"] { display: none; }
+body.modul-tiada .sidebar a, body.modul-tiada .sidebar .seksyen { display: none; }
+.skrin-kosong { padding: 8px 4px; color: var(--kelabu); }
+.skrin-kosong h1 { margin-bottom: 4px; }
 .sidebar .tajuk-sistem { font-size: 15px; font-weight: 700; color: #fff; padding: 8px 12px 4px; }
 .keputusan-rawatan { border-width: 2px; }
 .keputusan-rawatan.ok { border-color: var(--hijau-garis); background: var(--hijau-muda); }

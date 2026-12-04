@@ -272,7 +272,7 @@
           <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran dan Jadual A, B, C.</li>
         </ol>` : `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel.</li>
+          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel (${TEMPLAT_PREF}).</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
           <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Had Batas Tebangan (SMS)</b> - bandingkan opsyen had batas tebangan dan lihat cadangan berdasarkan kriteria.</li>
@@ -353,6 +353,7 @@
   });
 
   const TEMPLAT_PF = '<a href="templat/Kad_Inventori_Post-F.xlsx" download>Muat turun templat kad Excel Post-F</a>';
+  const TEMPLAT_PREF = '<a href="templat/Kad_Inventori_Pre-F.xlsx" download>Muat turun templat kad Excel Pre-F</a>';
   async function newProjectDialog() {
     const F = hskFieldsHTML({ hsk: '', daerah: '' }, 'Hutan Simpan Kekal', 'Daerah / Jajahan');
     const pr = modal('Projek baharu', `
@@ -362,7 +363,7 @@
       <div class="medan"><label class="f">Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. KOMPARTMEN 64"></div>
       <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>
       <div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
-        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">${isPF() ? `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Hutan Selepas Tebangan). ${TEMPLAT_PF}` : 'Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F).'}</div></div>`,
+        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">${isPF() ? `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Hutan Selepas Tebangan). ${TEMPLAT_PF}` : `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F). ${TEMPLAT_PREF}`}</div></div>`,
       [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Cipta', cls: 'utama' }]);
     bindHskDaerah($('.modal'), () => {});
     // Huruf besar automatik semasa menaip (seperti Maklumat Kawasan)
@@ -1211,7 +1212,7 @@
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <p>Jadual 3 & 4 telah diuji terhadap output asal program (FILE11) - kesemua 720 nilai pokok tebangan, pokok setara dan peratus damar sepadan tepat.</p>
       <h2>5. Kad banci (Excel)</h2>
-      <p>Kad Inventori Pre-F yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4.</p>
+      <p>Kad Inventori Pre-F yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4. ${TEMPLAT_PREF}.</p>
       <h2>6. Saiz petak inventori</h2>
       <table class="t" style="max-width:720px"><thead><tr><th>Petak</th><th>Ukuran</th><th>Keluasan</th><th>Yang dibanci</th></tr></thead><tbody>
         <tr><td>Utama</td><td>50 m × 20 m</td><td>0.1 ha</td><td>Pokok ≥30 cm, pepanjat, bertam, palma, resam, rotan, buluh</td></tr>

@@ -1353,6 +1353,34 @@
     });
     if (ubah) writeIndex(list);
   })();
+  // Suis tutup sementara: fail status.json di pelayan ({"tutup": true/false, "mesej": "..."}).
+  // Status terakhir diingati dalam peranti supaya penutupan kekal berkuat kuasa semasa luar talian.
+  // Data projek tidak disentuh.
+  (function suisStatus() {
+    const KUNCI = 'sph.status';
+    const papar = s => {
+      let o = document.getElementById('notisTutup');
+      if (!s || !s.tutup) { if (o) o.remove(); return; }
+      if (!o) { o = document.createElement('div'); o.id = 'notisTutup'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-modal', 'true'); document.body.appendChild(o); }
+      o.innerHTML = `<div class="nt-kad"><div class="nt-logo"><img src="img/logo-negeri.png" alt="" onerror="this.hidden=true"><img src="img/logo-perhutanan.png" alt="" onerror="this.hidden=true"></div>
+        <div class="nt-org">Jabatan Perhutanan Negeri Kelantan</div><h2>Sistem ditutup sementara</h2>
+        <p>${esc(s.mesej || 'Sistem ditutup sementara untuk penyelenggaraan.')}</p>
+        <p class="nt-nota">Data projek anda kekal selamat dalam peranti ini dan akan tersedia semula apabila sistem dibuka.</p>
+        <button class="btn" id="ntSemak">Semak semula</button></div>`;
+      $('#ntSemak', o).onclick = semak;
+    };
+    const ingat = () => { try { return JSON.parse(localStorage.getItem(KUNCI)); } catch (e) { return null; } };
+    function semak() {
+      fetch('status.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(s => { s = { tutup: s.tutup === true, mesej: String(s.mesej || '') }; localStorage.setItem(KUNCI, JSON.stringify(s)); papar(s); })
+        .catch(() => papar(ingat()));   // luar talian / fail tiada: guna status terakhir yang diketahui
+    }
+    papar(ingat()); semak();
+    window.addEventListener('online', semak);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) semak(); });
+    setInterval(semak, 5 * 60 * 1000);
+  })();
   // Tiada modul dibuka semasa mula; pengguna memilih Pre-F / Post-F di menu sisi
   setModul(null);
   // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai

@@ -296,7 +296,7 @@
           <div class="nombor"><small>KOMPARTMEN</small><div class="no${kompNo.length > 8 ? ' panjang' : ''}" title="${esc(kompPenuh)}">${esc(kompNo)}</div></div></div>
         <div class="sel">
           ${sel('Hutan Simpan', esc(h.hsk))}${sel('Jajahan / Daerah', esc(h.daerah))}${sel('Keluasan', +h.keluasan ? f2(h.keluasan) + ' ha' : '')}${sel('Dikemaskini', tarikh(proj.dikemaskini))}
-          <div class="tindakan"><button class="btn" data-go="kawasan">${IKON('sunting')} Sunting</button></div></div>
+          <div class="tindakan"><button class="btn" data-go="kawasan">${IKON('sunting')} Kemaskini</button></div></div>
       </section>${lejar}`
       : `<h1 style="margin-bottom:6px">${isPF() ? 'Sistem Inventori Hutan Selepas Tebangan (Post-F)' : 'Sistem Inventori Hutan Sebelum Tebangan (Pre-F)'}</h1>
         <div class="makluman info" style="margin-top:12px">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}

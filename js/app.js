@@ -18,7 +18,7 @@
   // Projek terakhir dibuka bagi setiap modul
   const lsLast = m => m === 'postf' ? 'pref2026.last.postf' : 'pref2026.last';
   // modul: 'pref' (Inventori Hutan Sebelum Tebangan) / 'postf' (Selepas Tebangan) / null (laman Sistem Pengurusan Hutan)
-  let proj = null, projId = null, view = 'pilih', saveTimer = null, SI = null, validasi = null, modul = null;
+  let proj = null, projId = null, view = 'utama', saveTimer = null, SI = null, validasi = null, modul = null;
   const jenisOf = p => p && p.jenis === 'postf' ? 'postf' : 'pref';
   const isPF = () => modul === 'postf';
   const st = {
@@ -95,7 +95,7 @@
   function setModul(m, tanpaBuka) {
     modul = m;
     document.body.classList.toggle('modul-postf', m === 'postf');
-    document.body.classList.toggle('modul-tiada', !m);
+    if (m) localStorage.setItem('pref2026.modul', m);
     $$('[data-tab-modul]').forEach(b => b.classList.toggle('aktif', b.dataset.tabModul === m));
     $('.nama-sistem').textContent = m ? NAMA_MODUL[m] : 'Sistem Pengurusan Hutan';
     document.title = m === 'postf' ? 'Sistem POST-F - Inventori Hutan Selepas Tebangan' : (m === 'pref' ? 'Sistem PRE-F - Inventori Hutan Sebelum Tebangan' : 'Sistem Pengurusan Hutan');
@@ -188,8 +188,8 @@
   /* ------------------------------ NAVIGASI ----------------------------- */
   const VIEWS = {};
   function go(v, opts) {
-    if (!modul && v !== 'pilih' && v !== 'bantuan') v = 'pilih';
-    if (!proj && v !== 'utama' && v !== 'bantuan' && v !== 'pilih') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
+    if (!modul) setModul('pref');
+    if (!proj && v !== 'utama' && v !== 'bantuan') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
     if (view === 'data' && proj) cleanEmptyTrees(st.plotIdx);
     view = v; Object.assign(st, opts || {});
     $$('#sidebar a').forEach(a => a.classList.toggle('aktif', a.dataset.v === v));
@@ -203,7 +203,7 @@
   $('#latarMenu').addEventListener('click', () => menu(false));
   $('#sidebar').addEventListener('click', e => {
     const t = e.target.closest('[data-tab-modul]');
-    if (t) { if (t.dataset.tabModul !== modul) { setModul(t.dataset.tabModul); go('utama'); } else if (view === 'pilih') go('utama'); return; }
+    if (t) { if (t.dataset.tabModul !== modul) { setModul(t.dataset.tabModul); go('utama'); } return; }
     const a = e.target.closest('a[data-v]'); if (a) go(a.dataset.v);
   });
   $('#btnSimpanFail').addEventListener('click', () => { if (!proj) { toast('Tiada projek dibuka.'); return; } saveProjectFile(); });
@@ -218,25 +218,6 @@
     if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveProjectFile(); }
     if (e.ctrlKey && e.key === 'p' && view === 'laporan') { /* biar pelayar cetak */ }
   });
-
-  /* ====================== SISTEM PENGURUSAN HUTAN ====================== */
-  VIEWS.pilih = function () {
-    const semua = listProjects();
-    const bil = m => semua.filter(x => (x.jenis || 'pref') === m).length;
-    VIEW.innerHTML = `<h1 style="margin-bottom:6px">Sistem Pengurusan Hutan</h1>
-      <p class="sub">${esc('JABATAN PERHUTANAN NEGERI KELANTAN')} · Pilih sistem inventori.</p>
-      <div class="grid g2 pilih-modul">
-        <button class="kad modul" data-modul-pilih="pref"><div class="modul-tajuk">Sistem Pre-F</div>
-          <div class="modul-sub">Inventori Hutan Sebelum Tebangan</div>
-          <ul><li>Kemasukan data & import kad banci Excel</li><li>Laporan Jadual 1 - 12</li><li>Penentuan Had Batas Tebangan (SMS)</li></ul>
-          <div class="nota">Manual Perhutanan BAB 17 · ${bil('pref')} projek</div></button>
-        <button class="kad modul" data-modul-pilih="postf"><div class="modul-tajuk">Sistem Post-F</div>
-          <div class="modul-sub">Inventori Hutan Selepas Tebangan</div>
-          <ul><li>Kemasukan data kad Post-F (status, unggul, pepanjat)</li><li>Laporan Format 1 - 4</li><li>Penentuan Rawatan Silvikultur (Jadual A, B, C)</li></ul>
-          <div class="nota">Manual Perhutanan BAB 18 · ${bil('postf')} projek</div></button>
-      </div>`;
-    $$('[data-modul-pilih]', VIEW).forEach(b => b.onclick = () => { setModul(b.dataset.modulPilih); go('utama'); });
-  };
 
   /* ================================ UTAMA ============================== */
   VIEWS.utama = function () {
@@ -1224,10 +1205,11 @@
     if (window.outerWidth >= screen.availWidth - 8 && window.outerHeight >= screen.availHeight - 8) return;
     try { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } catch (e) { /* diabaikan */ }
   })();
-  setModul(null);
+  // Buka terus modul terakhir digunakan (Pre-F jika kali pertama)
+  setModul(localStorage.getItem('pref2026.modul') === 'postf' ? 'postf' : 'pref');
   // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai
   probeLogoFiles(() => { applyLogos(); if (view === 'kawasan' || view === 'laporan') VIEWS[view](); });
-  go('pilih');
+  go('utama');
   // Komputer: beforeunload. Telefon: pagehide / visibilitychange (apabila aplikasi ditukar atau skrin dikunci)
   window.addEventListener('beforeunload', flushSave);
   window.addEventListener('pagehide', flushSave);

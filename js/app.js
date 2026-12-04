@@ -547,7 +547,7 @@
         ${fld('jabatan', 'Baris 1 - Jabatan', 'JABATAN PERHUTANAN NEGERI ...')}
         ${fld('tajuk', 'Baris 2 - Tajuk', 'INVENTORI HUTAN SEBELUM TEBANGAN (Pre-F Inventory).')}
         <div class="medan">${F.hsk}</div>
-        ${fld('kompatmen', 'Baris 4 - No. Kompartmen', 'cth. 64', '', 'Taip nombor sahaja. Perkataan <b>KOMPARTMEN</b> ditambah automatik pada banner dan laporan.')}
+        ${fld('kompatmen', 'Baris 4 - No. Kompartmen', 'cth. 64')}
         <div class="medan">${F.daerah}</div>
         ${fld('tambahan', 'Baris 6 - Tambahan (pilihan)', '')}
       </div><div class="kad"><h2>Maklumat lain</h2>

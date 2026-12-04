@@ -1164,7 +1164,7 @@
     if (isPF()) {
       VIEW.innerHTML = `<div class="kad bantuan" style="max-width:980px">
       <h1>Panduan Pengguna Sistem POST-F</h1>
-      <p>Sistem Inventori Hutan Selepas Tebangan (Post-F) mengikut Manual Perhutanan. Inventori dijalankan 2 - 5 tahun selepas kompartmen diusahasilkan untuk menentukan rawatan silvikultur.</p>
+      <p>Sistem Inventori Hutan Selepas Tebangan (Post-F) dijalankan 2 - 5 tahun selepas kompartmen diusahasilkan untuk menentukan rawatan silvikultur.</p>
       <h2>1. Kemasukan data (Kad Inventori Hutan Selepas Tebangan)</h2>
       <table class="t" style="max-width:860px"><thead><tr><th>Kelas</th><th>Petak</th><th>Ruangan yang direkod</th></tr></thead><tbody>
         <tr><td><span class="kat B">>45</span> <span class="kat B">>30-45</span></td><td>Utama 50 m × 20 m</td><td>Kod, diameter, bil. balak, kualiti, status, silara, unggul, pepanjat (ruangan 27-53)</td></tr>

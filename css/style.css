@@ -29,7 +29,8 @@ a { color: var(--biru); }
 .topbar button { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 .topbar button:hover { background: rgba(255,255,255,.24); }
 /* Menu sisi: biru */
-.sidebar { background: linear-gradient(180deg, #16406e 0%, #0f2f55 100%); border-right: 1px solid #0b2442; overflow-y: auto; padding: 10px 8px; color: #dbe7f5; }
+.sidebar { background: linear-gradient(180deg, #16406e 0%, #0f2f55 100%); border-right: 1px solid #0b2442; overflow-y: auto; padding: 10px 8px 4px; color: #dbe7f5; display: flex; flex-direction: column; }
+.sidebar .hak-cipta { margin-top: auto; padding: 8px 12px 0; font-size: 10.5px; line-height: 1.4; color: #8fb2da; border-top: 1px solid rgba(255,255,255,.08); }
 .sidebar .seksyen { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: #8fb2da; margin: 16px 12px 6px; }
 .sidebar a { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 7px; color: #dbe7f5; text-decoration: none; cursor: pointer; border-left: 3px solid transparent; transition: background .15s; }
 .sidebar a:hover { background: rgba(255,255,255,.08); color: #fff; }

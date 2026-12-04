@@ -364,6 +364,8 @@
         <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).</div></div>`}`,
       [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Cipta', cls: 'utama' }]);
     bindHskDaerah($('.modal'), () => {});
+    // Huruf besar automatik semasa menaip (seperti Maklumat Kawasan)
+    $$('.modal input[type="text"]').forEach(i => i.addEventListener('input', () => { const p = i.selectionStart; i.value = i.value.toUpperCase(); i.setSelectionRange(p, p); }));
     let failKad = [];
     if ($('#kadBaru')) $('#kadBaru').addEventListener('change', e => { failKad = Array.from(e.target.files || []); });
     const r = await pr;

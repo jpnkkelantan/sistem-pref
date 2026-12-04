@@ -379,7 +379,7 @@
     if (need('4B')) html += jadualPetak('4B', 'FORMAT 4B : BILANGAN DAN PERATUS PETAK DENGAN ANAK BENIH (>15 cm - 150 cm TINGGI)', [['RS', res.f4b.rs], ['BUKAN RS', res.f4b.bukan]], L10, 'BILANGAN ANAK BENIH DALAM PETAK (2 m × 2 m)');
     if (need('4C')) html += jadualPetak('4C', 'FORMAT 4C : BILANGAN DAN PERATUS PETAK BERISI BERTAM, BULUH DAN PALMA', [['BERTAM', res.f4c.bertam], ['BULUH', res.f4c.buluh], ['PALMA', res.f4c.palma]], L10, 'BILANGAN RUMPUN (BERTAM, BULUH) / BATANG (PALMA)');
     if (need('4D')) html += jadualPetak('4D', 'FORMAT 4D : BILANGAN DAN PERATUS PETAK BERISI RESAM, HALIA DAN PISANG', [['RESAM', res.f4d.resam], ['HALIA', res.f4d.halia], ['PISANG', res.f4d.pisang]], KELAS5, '% KELUASAN PETAK DITUMBUHI');
-    if (need('INT')) html += R.page('INT', kp('INTERPRETASI KEPUTUSAN INVENTORI HUTAN SELEPAS TEBANGAN DAN PENENTUAN JENIS RAWATAN SILVIKULTUR', '(LAMPIRAN 18.15 DAN 18.16, BAB 18)') + interpretHTML(interpret(res)));
+    if (need('INT')) html += R.page('INT', kp('INTERPRETASI KEPUTUSAN INVENTORI HUTAN SELEPAS TEBANGAN DAN PENENTUAN JENIS RAWATAN SILVIKULTUR', '') + interpretHTML(interpret(res)));
     return { html, res };
   }
 
@@ -389,10 +389,10 @@
       ${td(f2(l.nilai) + (l.unit === '%' ? ' %' : ''))}${td(l.op + ' ' + l.piawai + (l.unit === '%' ? ' %' : ''))}<td class="l" style="text-align:center">${l.lulus ? '✓ Ya' : '✗ Tidak'}</td></tr>`).join('');
     return `<table class="r"><thead><tr><th>Langkah</th><th>Perkara</th><th>Nilai</th><th>Syarat</th><th>Memenuhi?</th></tr></thead><tbody>${rows}</tbody></table>
       <table class="r" style="margin-top:12px"><tbody>
-        <tr>${tdl('<b>Jadual rujukan</b>')}${tdl('Jadual ' + it.jadual + ' (Lampiran 18.16) - kategori ' + esc(it.kategori))}</tr>
+        <tr>${tdl('<b>Jadual rujukan</b>')}${tdl('Jadual ' + it.jadual + ' - kategori ' + esc(it.kategori))}</tr>
         <tr class="jumlah">${tdl('<b>KAEDAH RAWATAN</b>')}${tdl('<b>' + esc(it.rawatan) + '</b>')}</tr>
         <tr class="jumlah">${tdl('<b>STATUS KOMPARTMEN</b>')}${tdl('<b>' + esc(it.status) + '</b>')}</tr></tbody></table>
-      <div class="catatan">G = menggelang pokok; CL = memotong akar/pepanjat; GCL = menggelang pokok dan memotong akar/pepanjat. Piawai (Jadual 18.4): >45 cm 25 pokok/ha; >30-45 cm 32 pokok/ha; >15-30 cm 100 pokok/ha; >5-15 cm 400 pokok/ha; anak pokok 50% petak berisi; anak benih 30% petak berisi. Petak diganggu bertam/buluh = petak dengan sekurang-kurangnya 1 rumpun; diganggu resam/halia/pisang = kelas 3 - 5 (>40% petak). Setiap jenis dinilai berasingan dan peratus tertinggi dibandingkan dengan syarat, seperti contoh interpretasi BAB 18. Keputusan ini alat bantu; keputusan muktamad tertakluk kepada penilaian pegawai.</div>`;
+      <div class="catatan">G = menggelang pokok; CL = memotong akar/pepanjat; GCL = menggelang pokok dan memotong akar/pepanjat. Piawai: >45 cm 25 pokok/ha; >30-45 cm 32 pokok/ha; >15-30 cm 100 pokok/ha; >5-15 cm 400 pokok/ha; anak pokok 50% petak berisi; anak benih 30% petak berisi. Petak diganggu bertam/buluh = petak dengan sekurang-kurangnya 1 rumpun; diganggu resam/halia/pisang = kelas 3 - 5 (>40% petak). Setiap jenis dinilai berasingan dan peratus tertinggi dibandingkan dengan syarat, seperti contoh interpretasi dalam manual. Keputusan ini alat bantu; keputusan muktamad tertakluk kepada penilaian pegawai.</div>`;
   }
 
   /* ---------------------------- DATA CONTOH ---------------------------- */

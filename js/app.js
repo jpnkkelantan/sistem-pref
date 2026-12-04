@@ -266,10 +266,10 @@
       <div class="kad"><h2>Aliran kerja</h2>
         ${isPF() ? `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak (Lampiran 18.2 / 18.3), atau klik <b>Import Kad Banci</b> untuk kad Excel (${TEMPLAT_PF}).</li>
+          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel (${TEMPLAT_PF}).</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, status, unggul, kesuburan dan urutan garisan/petak.</li>
           <li><b>Laporan Format 1 - 4</b> - jana Format 1A - 4D, cetak / simpan PDF, atau eksport ke Excel.</li>
-          <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran Lampiran 18.15 dan Jadual A, B, C (Lampiran 18.16).</li>
+          <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran dan Jadual A, B, C.</li>
         </ol>` : `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
           <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel.</li>
@@ -907,7 +907,7 @@
   /* ======================= POST-F: LAPORAN FORMAT 1-4 ===================== */
   VIEWS.laporanPf = function () {
     const L = st.lapPf;
-    VIEW.innerHTML = `${sepandukData()}<div class="tiada-cetak"><h1>Laporan Format 1 - 4</h1><p class="sub">Keputusan pemprosesan data Inventori Hutan Selepas Tebangan (Lampiran 18.11 - 18.14). Boleh dicetak, disimpan sebagai PDF atau dieksport ke Excel.</p>
+    VIEW.innerHTML = `${sepandukData()}<div class="tiada-cetak"><h1>Laporan Format 1 - 4</h1><p class="sub">Keputusan pemprosesan data Inventori Hutan Selepas Tebangan. Boleh dicetak, disimpan sebagai PDF atau dieksport ke Excel.</p>
       <div class="kad"><div class="baris-btn" style="margin-bottom:8px"><b>Format:</b>
         ${PF.FORMAT.map(j => `<label title="${esc(j.nama)}"><input type="checkbox" class="cbF" value="${j.id}" ${L.format.indexOf(j.id) >= 0 ? 'checked' : ''}> ${j.id === 'INT' ? 'Interpretasi' : j.id}</label>`).join(' ')}
         <button class="btn kecil" id="bFSemua">Semua</button></div>
@@ -939,11 +939,11 @@
     const it = PF.interpret(res);
     const warna = /^Tiada rawatan/.test(it.rawatan) ? 'ok' : (/mengaya/i.test(it.rawatan) ? 'ralat' : 'amaran');
     VIEW.innerHTML = `${sepandukData()}<h1>Penentuan Rawatan Silvikultur</h1>
-      <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran Lampiran 18.15 dan Jadual A, B, C (Lampiran 18.16), BAB 18. ${res.n} petak inventori.</p>
+      <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran dan Jadual A, B, C. ${res.n} petak inventori.</p>
       <div class="kad keputusan-rawatan ${warna}"><div class="grid g2" style="gap:12px">
         <div><div class="l">Kaedah rawatan</div><div class="n">${esc(it.rawatan)}</div></div>
         <div><div class="l">Status kompartmen</div><div class="n">${esc(it.status)}</div></div></div>
-        <div class="nota" style="margin-top:8px">Ditentukan oleh Jadual ${it.jadual} (Lampiran 18.16), kategori ${esc(it.kategori)}.</div></div>
+        <div class="nota" style="margin-top:8px">Ditentukan oleh Jadual ${it.jadual}, kategori ${esc(it.kategori)}.</div></div>
       <div class="kad"><h2>Langkah interpretasi</h2>
         <div class="langkah-rawatan">${it.langkah.map(l => `<div class="langkah ${l.lulus ? 'ya' : 'tidak'}">
           <div class="no">LANGKAH ${esc(l.no)}</div><div class="teks">${esc(l.teks)}<div class="nota">${esc(l.rujuk)}</div></div>
@@ -951,7 +951,7 @@
           <div class="tanda">${l.lulus ? '✓' : '✗'}</div></div>`).join('')}</div>
         <p class="nota">Proses bermula dengan kelas kebesaran terbesar (>45 cm). Jika stok tidak mencukupi, kelas yang lebih kecil dinilai bersama stok setara kelas di atasnya (×2, ×3, ×4) sehingga keputusan diperoleh.</p></div>
       <div class="grid g2">
-        <div class="kad"><h2>Piawai kecukupan stok (Jadual 18.4)</h2><table class="t"><thead><tr><th>Kategori</th><th>Kelas kebesaran</th><th>Kualiti dikehendaki</th><th class="n">Kandungan minimum</th></tr></thead><tbody>
+        <div class="kad"><h2>Piawai kecukupan stok</h2><table class="t"><thead><tr><th>Kategori</th><th>Kelas kebesaran</th><th>Kualiti dikehendaki</th><th class="n">Kandungan minimum</th></tr></thead><tbody>
           <tr><td>Pokok besar</td><td>>45 cm</td><td>Status 1</td><td class="n">25 pokok/ha</td></tr>
           <tr><td>Pokok kecil</td><td>>30-45 cm</td><td>Status 1</td><td class="n">32 pokok/ha</td></tr>
           <tr><td>Jaras besar</td><td>>15-30 cm</td><td>Status 1</td><td class="n">100 pokok/ha</td></tr>
@@ -1146,25 +1146,25 @@
     if (isPF()) {
       VIEW.innerHTML = `<div class="kad bantuan" style="max-width:980px">
       <h1>Panduan Pengguna Sistem POST-F</h1>
-      <p>Sistem Inventori Hutan Selepas Tebangan (Post-F) mengikut Manual Perhutanan BAB 18, para 4.1. Inventori dijalankan 2 - 5 tahun selepas kompartmen diusahasilkan untuk menentukan rawatan silvikultur.</p>
-      <h2>1. Kemasukan data (Kad Inventori Hutan Selepas Tebangan, Lampiran 18.2)</h2>
+      <p>Sistem Inventori Hutan Selepas Tebangan (Post-F) mengikut Manual Perhutanan. Inventori dijalankan 2 - 5 tahun selepas kompartmen diusahasilkan untuk menentukan rawatan silvikultur.</p>
+      <h2>1. Kemasukan data (Kad Inventori Hutan Selepas Tebangan)</h2>
       <table class="t" style="max-width:860px"><thead><tr><th>Kelas</th><th>Petak</th><th>Ruangan yang direkod</th></tr></thead><tbody>
         <tr><td><span class="kat B">>45</span> <span class="kat B">>30-45</span></td><td>Utama 50 m × 20 m</td><td>Kod, diameter, bil. balak, kualiti, status, silara, unggul, pepanjat (ruangan 27-53)</td></tr>
         <tr><td><span class="kat S">>15-30</span></td><td>Kedua 25 m × 20 m</td><td>Seperti di atas (ruangan 54-66)</td></tr>
         <tr><td><span class="kat K">>5-15</span></td><td>Ketiga 10 m × 10 m</td><td>Kod, diameter, kesuburan (ruangan 67-74)</td></tr>
         <tr><td>Anak pokok / benih</td><td>Keempat 5 × 5 m / kelima 2 × 2 m</td><td>Kod, bilangan >1.5 m - 5 cm, bilangan 15 cm - 1.5 m (ruangan 75-82)</td></tr></tbody></table>
       <p>Bertam, buluh dan palma direkod sebagai bilangan (0 - 9, kod 9 = 9 atau lebih); resam, halia dan pisang sebagai kelas peratus petak (1 = 0-20% ... 5 = 81-100%).</p>
-      <h2>2. Kod (Lampiran 18.3)</h2>
+      <h2>2. Kod</h2>
       <ul><li><b>Status:</b> 1 = Pokok Tebangan Akhir (CT) - jenis RS yang boleh menghasilkan balak 5 m kualiti 1 atau 2; 2 = Pokok Tebangan Akhir Berpotensi (PCT) - bukan jenis RS, balak 5 m kualiti 1 atau 2; 3 = Bukan Pokok Tebangan Akhir (NCT).</li>
         <li><b>Silara:</b> 1 = berbentuk baik dan sempurna; 2 = dahan di satu bahagian sempurna; 3 = tidak berbentuk baik dan kecil; 4 = dahan besar patah atau rosak.</li>
         <li><b>Unggul:</b> 1 = D (bebas dan unggul); 2 = C1 (seunggul dengan pokok berbatang baik); 3 = C2 (seunggul dengan pokok berbatang buruk/cacat); 4 = S1 (dinaungi pokok berbatang baik); 5 = S2 (dinaungi pokok berbatang buruk/cacat).</li>
         <li><b>Pepanjat:</b> bilangan pepanjat pada pokok CT dan PCT >15 cm (0 = tiada, 9 = 9 atau lebih).</li>
         <li><b>Kesuburan (KSN):</b> 1 = rupa batang baik dan subur; 2 = rupa batang baik tetapi tidak subur; 3 = rosak, reput, patah.</li>
         <li><b>Jenis RS:</b> Daftar Membanci Pemulihan 1982 (BAB 17, Lampiran 17.12). Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
-      <h2>3. Laporan Format 1 - 4 (Lampiran 18.11 - 18.14)</h2>
+      <h2>3. Laporan Format 1 - 4</h2>
       <ul>${PF.FORMAT.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
       <h2>4. Penentuan rawatan silvikultur</h2>
-      <p>Mengikut carta aliran Lampiran 18.15: bermula dengan pokok >45 cm status 1 (≥25 pokok/ha), kemudian >30-45 cm (≥32, termasuk setara >45 cm × 2), >15-30 cm (≥100, termasuk setara >30-45 cm × 3), >5-15 cm kesuburan 1 jenis RS (≥400, termasuk setara >15-30 cm × 4), anak pokok RS (≥50% petak berisi) dan anak benih RS (≥30% petak berisi). Jenis rawatan dan status kompartmen ditentukan oleh Jadual A, B atau C (Lampiran 18.16). Kiraan langkah disahkan dengan contoh interpretasi Kompartmen 3, HS Sg. Karang dalam BAB 18.</p>
+      <p>Mengikut carta aliran: bermula dengan pokok >45 cm status 1 (≥25 pokok/ha), kemudian >30-45 cm (≥32, termasuk setara >45 cm × 2), >15-30 cm (≥100, termasuk setara >30-45 cm × 3), >5-15 cm kesuburan 1 jenis RS (≥400, termasuk setara >15-30 cm × 4), anak pokok RS (≥50% petak berisi) dan anak benih RS (≥30% petak berisi). Jenis rawatan dan status kompartmen ditentukan oleh Jadual A, B atau C. Kiraan langkah disahkan dengan contoh interpretasi Kompartmen 3, HS Sg. Karang.</p>
     </div>`;
       return;
     }

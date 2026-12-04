@@ -293,8 +293,9 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
   .topbar .logo { gap: 6px; font-size: 15px; }
   .topbar .logo-img { height: 34px; }
   .topbar #logoAtasJabatan { height: 29px; }
-  .sidebar { position: fixed; top: 52px; left: 0; bottom: 0; width: 270px; max-width: 85vw; z-index: 45; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 4px 0 18px rgba(0,0,0,.18); }
+  .sidebar { position: fixed; top: 52px; left: 0; bottom: 0; width: 232px; max-width: 85vw; z-index: 45; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 4px 0 18px rgba(0,0,0,.18); }
   body.menu-buka .sidebar { transform: none; }
+  body .sidebar .tajuk-sistem { font-size: 14px; padding: 8px 8px 4px; white-space: nowrap; }
   .latar-menu { position: fixed; inset: 52px 0 0 0; background: rgba(15,30,22,.4); z-index: 40; }
   body.menu-buka .latar-menu { display: block; }
   .sidebar a { padding: 12px 12px; font-size: 15px; }

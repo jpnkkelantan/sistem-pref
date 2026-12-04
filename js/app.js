@@ -1321,6 +1321,15 @@
     if (window.outerWidth >= screen.availWidth - 8 && window.outerHeight >= screen.availHeight - 8) return;
     try { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } catch (e) { /* diabaikan */ }
   })();
+  // Kemas kini nama dalam senarai projek mengikut peraturan nama semasa (cth. "65" -> "KOMPARTMEN 65").
+  // Hanya nama paparan dalam indeks yang berubah; data projek tidak disentuh.
+  (function segarNamaIndeks() {
+    const list = listProjects(); let ubah = false;
+    list.forEach(x => {
+      try { const raw = localStorage.getItem(LSP(x.id)); if (!raw) return; const n = projName(JSON.parse(raw)); if (n !== x.nama) { x.nama = n; ubah = true; } } catch (e) { /* diabaikan */ }
+    });
+    if (ubah) writeIndex(list);
+  })();
   // Tiada modul dibuka semasa mula; pengguna memilih Pre-F / Post-F di menu sisi
   setModul(null);
   // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai

@@ -258,3 +258,27 @@ kbd { border: 1px solid #c5cec9; border-bottom-width: 2px; border-radius: 4px; p
   table.r { font-size: 10px; }
   table.r tr { page-break-inside: avoid; }
 }
+
+/* ---------------- Sistem Pengurusan Hutan: modul Pre-F / Post-F ---------------- */
+body.modul-postf .sidebar [data-modul="pref"], body:not(.modul-postf) .sidebar [data-modul="postf"] { display: none; }
+body.modul-tiada .sidebar a:not([data-v="pilih"]), body.modul-tiada .sidebar .seksyen { display: none; }
+.pilih-modul .modul { text-align: left; cursor: pointer; font: inherit; color: inherit; border-width: 2px; transition: border-color .15s, box-shadow .15s; }
+.pilih-modul .modul:hover { border-color: var(--hijau); box-shadow: 0 4px 14px rgba(31,95,63,.15); }
+.pilih-modul .modul-tajuk { font-size: 22px; font-weight: 700; color: var(--hijau); }
+.pilih-modul .modul-sub { font-size: 14px; color: var(--kelabu); margin-bottom: 8px; }
+.pilih-modul ul { margin: 6px 0 10px; padding-left: 20px; line-height: 1.8; }
+.keputusan-rawatan { border-width: 2px; }
+.keputusan-rawatan.ok { border-color: var(--hijau-garis); background: var(--hijau-muda); }
+.keputusan-rawatan.amaran { border-color: #ecd28a; background: var(--kuning-muda); }
+.keputusan-rawatan.ralat { border-color: #f0bcb7; background: var(--merah-muda); }
+.keputusan-rawatan .l { font-size: 12px; color: var(--kelabu); }
+.keputusan-rawatan .n { font-size: 20px; font-weight: 700; }
+.langkah-rawatan .langkah { display: grid; grid-template-columns: 110px 1fr 150px 34px; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--garis); border-radius: 6px; margin-bottom: 6px; }
+.langkah-rawatan .langkah.ya { border-left: 4px solid var(--hijau); }
+.langkah-rawatan .langkah.tidak { border-left: 4px solid var(--merah); }
+.langkah-rawatan .no { font-size: 12px; font-weight: 600; color: var(--kelabu); }
+.langkah-rawatan .nilai { text-align: right; font-variant-numeric: tabular-nums; }
+.langkah-rawatan .tanda { font-size: 18px; text-align: center; }
+.langkah-rawatan .ya .tanda { color: var(--hijau); } .langkah-rawatan .tidak .tanda { color: var(--merah); }
+table.r tr.lulus td { background: #eef7f1; }
+@media (max-width: 700px) { .langkah-rawatan .langkah { grid-template-columns: 1fr auto; } .langkah-rawatan .no { grid-column: 1 / -1; } }

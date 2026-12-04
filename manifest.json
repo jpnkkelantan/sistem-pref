@@ -1,6 +1,6 @@
 {
-  "name": "Sistem PRE-F - Inventori Hutan Sebelum Tebangan",
-  "short_name": "PRE-F",
+  "name": "Sistem Pengurusan Hutan (Pre-F & Post-F)",
+  "short_name": "Pengurusan Hutan",
   "lang": "ms",
   "start_url": "./index.html",
   "scope": "./",

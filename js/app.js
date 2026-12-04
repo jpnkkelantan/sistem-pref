@@ -3,7 +3,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  const E = window.PrefEngine, R = window.PrefReports, IKON = window.IKON;
+  const E = window.PrefEngine, R = window.PrefReports, IKON = window.IKON, PF = window.PostF;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,12 +14,18 @@
   const VIEW = $('#view');
 
   /* ------------------------------ STORAN ------------------------------- */
-  const LS_INDEX = 'pref2026.index', LS_LAST = 'pref2026.last', LSP = id => 'pref2026.p.' + id;
-  let proj = null, projId = null, view = 'utama', saveTimer = null, SI = null, validasi = null;
+  const LS_INDEX = 'pref2026.index', LSP = id => 'pref2026.p.' + id;
+  // Projek terakhir dibuka bagi setiap modul
+  const lsLast = m => m === 'postf' ? 'pref2026.last.postf' : 'pref2026.last';
+  // modul: 'pref' (Inventori Hutan Sebelum Tebangan) / 'postf' (Selepas Tebangan) / null (laman Sistem Pengurusan Hutan)
+  let proj = null, projId = null, view = 'pilih', saveTimer = null, SI = null, validasi = null, modul = null;
+  const jenisOf = p => p && p.jenis === 'postf' ? 'postf' : 'pref';
+  const isPF = () => modul === 'postf';
   const st = {
     plotIdx: 0, fokusPokok: -1, cariPetak: '',
     lap: { jadual: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], baris: 'kumpulan', sembunyiKosong: false, filter: { mode: 'semua' }, faktor: 0 },
-    semak: 'semua', spCari: '', spKump: '', smsPilih: null, smsJadual: 0
+    semak: 'semua', spCari: '', spKump: '', smsPilih: null, smsJadual: 0,
+    lapPf: { format: ['1A', '1B', '2A', '2B', '2C', '3A', '3B', '3C', '4A', '4B', '4C', '4D', 'INT'] }
   };
 
   const listProjects = () => { try { return JSON.parse(localStorage.getItem(LS_INDEX)) || []; } catch (e) { return []; } };
@@ -31,9 +37,9 @@
     try {
       localStorage.setItem(LSP(projId), JSON.stringify(proj));
       const list = listProjects().filter(x => x.id !== projId);
-      list.unshift({ id: projId, nama: projName(proj), kemaskini: proj.dikemaskini, petak: proj.plots.length, pokok: proj.plots.reduce((s, p) => s + p.pokok.length, 0) });
+      list.unshift({ id: projId, nama: projName(proj), jenis: jenisOf(proj), kemaskini: proj.dikemaskini, petak: proj.plots.length, pokok: proj.plots.reduce((s, p) => s + p.pokok.length, 0) });
       writeIndex(list);
-      localStorage.setItem(LS_LAST, projId);
+      localStorage.setItem(lsLast(jenisOf(proj)), projId);
       $('#statusSimpan').textContent = 'Disimpan automatik ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
     } catch (e) {
       $('#statusSimpan').textContent = 'GAGAL simpan!';
@@ -54,7 +60,8 @@
     const raw = localStorage.getItem(LSP(id));
     if (!raw) { toast('Projek tidak dijumpai.', true); return false; }
     proj = normalise(JSON.parse(raw)); projId = id; st.plotIdx = 0; validasi = null; rebuildSI();
-    localStorage.setItem(LS_LAST, id);
+    setModul(jenisOf(proj), true);
+    localStorage.setItem(lsLast(jenisOf(proj)), id);
     $('#namaProjek').textContent = projName(proj);
     updateBadge();
     return true;
@@ -62,6 +69,7 @@
   function setProject(p, name) {
     flushSave();
     proj = normalise(p); projId = uid(); st.plotIdx = 0; validasi = null; rebuildSI();
+    setModul(jenisOf(proj), true);
     if (name && !proj.header.kompatmen) proj.header.kompatmen = name;
     saveNow(); $('#namaProjek').textContent = projName(proj); updateBadge();
   }
@@ -81,7 +89,28 @@
   }
   function rebuildSI() { SI = E.buildSpeciesIndex(proj && proj.customSpecies, proj && proj.customNames); }
   const S = () => E.mergeSettings(proj.settings);
-  function getValidasi() { if (!validasi) validasi = E.validate(proj); return validasi; }
+  function getValidasi() { if (!validasi) validasi = jenisOf(proj) === 'postf' ? PF.validate(proj) : E.validate(proj); return validasi; }
+  // Tukar modul: paparan menu & nama sistem; projek modul lain ditutup dan projek terakhir modul ini dibuka
+  const NAMA_MODUL = { pref: 'Sistem PRE-F', postf: 'Sistem POST-F' };
+  function setModul(m, tanpaBuka) {
+    modul = m;
+    document.body.classList.toggle('modul-postf', m === 'postf');
+    document.body.classList.toggle('modul-tiada', !m);
+    $('.nama-sistem').textContent = m ? NAMA_MODUL[m] : 'Sistem Pengurusan Hutan';
+    document.title = m === 'postf' ? 'Sistem POST-F - Inventori Hutan Selepas Tebangan' : (m === 'pref' ? 'Sistem PRE-F - Inventori Hutan Sebelum Tebangan' : 'Sistem Pengurusan Hutan');
+    if (tanpaBuka || !m) return;
+    if (proj && jenisOf(proj) === m) return;
+    flushSave(); proj = null; projId = null; validasi = null; $('#namaProjek').textContent = '-'; $('#statusSimpan').textContent = '';
+    const last = localStorage.getItem(lsLast(m));
+    if (last && localStorage.getItem(LSP(last))) openProject(last);
+    updateBadge();
+  }
+  // Projek baharu mengikut modul semasa
+  function projekBaharu() {
+    const p = E.newProject();
+    if (isPF()) { p.jenis = 'postf'; p.header.tajuk = 'INVENTORI HUTAN SELEPAS TEBANGAN (Post-F Inventory).'; }
+    return p;
+  }
   function updateBadge() {
     const b = $('#lencanaSemak'); if (!proj) { b.hidden = true; return; }
     const v = getValidasi(); const r = v.filter(x => x.level === 'ralat').length, a = v.length - r;
@@ -158,7 +187,8 @@
   /* ------------------------------ NAVIGASI ----------------------------- */
   const VIEWS = {};
   function go(v, opts) {
-    if (!proj && v !== 'utama' && v !== 'bantuan') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
+    if (!modul && v !== 'pilih' && v !== 'bantuan') v = 'pilih';
+    if (!proj && v !== 'utama' && v !== 'bantuan' && v !== 'pilih') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
     if (view === 'data' && proj) cleanEmptyTrees(st.plotIdx);
     view = v; Object.assign(st, opts || {});
     $$('#sidebar a').forEach(a => a.classList.toggle('aktif', a.dataset.v === v));
@@ -184,14 +214,33 @@
     if (e.ctrlKey && e.key === 'p' && view === 'laporan') { /* biar pelayar cetak */ }
   });
 
+  /* ====================== SISTEM PENGURUSAN HUTAN ====================== */
+  VIEWS.pilih = function () {
+    const semua = listProjects();
+    const bil = m => semua.filter(x => (x.jenis || 'pref') === m).length;
+    VIEW.innerHTML = `<h1 style="margin-bottom:6px">Sistem Pengurusan Hutan</h1>
+      <p class="sub">${esc('JABATAN PERHUTANAN NEGERI KELANTAN')} · Pilih sistem inventori.</p>
+      <div class="grid g2 pilih-modul">
+        <button class="kad modul" data-modul-pilih="pref"><div class="modul-tajuk">Sistem Pre-F</div>
+          <div class="modul-sub">Inventori Hutan Sebelum Tebangan</div>
+          <ul><li>Kemasukan data & import kad banci Excel</li><li>Laporan Jadual 1 - 12</li><li>Penentuan Had Batas Tebangan (SMS)</li></ul>
+          <div class="nota">Manual Perhutanan BAB 17 · ${bil('pref')} projek</div></button>
+        <button class="kad modul" data-modul-pilih="postf"><div class="modul-tajuk">Sistem Post-F</div>
+          <div class="modul-sub">Inventori Hutan Selepas Tebangan</div>
+          <ul><li>Kemasukan data kad Post-F (status, unggul, pepanjat)</li><li>Laporan Format 1 - 4</li><li>Penentuan Rawatan Silvikultur (Jadual A, B, C)</li></ul>
+          <div class="nota">Manual Perhutanan BAB 18 · ${bil('postf')} projek</div></button>
+      </div>`;
+    $$('[data-modul-pilih]', VIEW).forEach(b => b.onclick = () => { setModul(b.dataset.modulPilih); go('utama'); });
+  };
+
   /* ================================ UTAMA ============================== */
   VIEWS.utama = function () {
-    const list = listProjects();
+    const list = listProjects().filter(x => (x.jenis || 'pref') === modul);
     const s = proj ? E.stats(proj) : null;
     const v = proj ? getValidasi() : [];
     const ral = v.filter(x => x.level === 'ralat').length;
     VIEW.innerHTML = `
-      <h1 style="margin-bottom:18px">Sistem Inventori Hutan Sebelum Tebangan (Pre-F)</h1>
+      <h1 style="margin-bottom:18px">${isPF() ? 'Sistem Inventori Hutan Selepas Tebangan (Post-F)' : 'Sistem Inventori Hutan Sebelum Tebangan (Pre-F)'}</h1>
       ${proj ? `
       <div class="kad"><div class="baris-btn"><div><h2 style="margin:0">${esc(projName(proj))}</h2>
         <div class="nota">${esc(proj.header.jabatan)} · ${proj.header.hsk ? esc(proj.header.hsk) + ' · ' : ''}${esc(proj.header.daerah)} · ${f2(proj.header.keluasan)} ha · dikemaskini ${new Date(proj.dikemaskini).toLocaleString('ms-MY')}</div></div>
@@ -207,9 +256,10 @@
       <div class="grid g4" style="margin-bottom:16px">
         <button class="btn" data-go="data">${IKON('data')} Masukkan / edit data</button>
         <button class="btn" data-go="semakan">${IKON('semakan')} Semak data</button>
-        <button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
-        <button class="btn" data-go="sms">${IKON('sms')} Had Batas Tebangan</button>
-      </div>` : `<div class="makluman info">Tiada projek dibuka. Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.</div>`}
+        ${isPF() ? `<button class="btn utama" data-go="laporanPf">${IKON('laporan')} Laporan Format 1 - 4</button>
+        <button class="btn" data-go="rawatan">${IKON('sms')} Rawatan Silvikultur</button>` : `<button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
+        <button class="btn" data-go="sms">${IKON('sms')} Had Batas Tebangan</button>`}
+      </div>` : `<div class="makluman info">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
         <button class="btn utama" id="bBaru">+ Projek baharu</button>
         <button class="btn" id="bBukaFail">Import fail</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
@@ -221,18 +271,24 @@
         <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua projek</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</p>
       </div>
       <div class="kad"><h2>Aliran kerja</h2>
-        <ol style="margin:0;padding-left:20px;line-height:1.9">
+        ${isPF() ? `<ol style="margin:0;padding-left:20px;line-height:1.9">
+          <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
+          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak (Lampiran 18.2 / 18.3).</li>
+          <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, status, unggul, kesuburan dan urutan garisan/petak.</li>
+          <li><b>Laporan Format 1 - 4</b> - jana Format 1A - 4D, cetak / simpan PDF, atau eksport ke Excel.</li>
+          <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran Lampiran 18.15 dan Jadual A, B, C (Lampiran 18.16).</li>
+        </ol>` : `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
           <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak, atau klik <b>Import Kad Banci</b> untuk kad Excel.</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
           <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Had Batas Tebangan (SMS)</b> - bandingkan opsyen had batas tebangan dan lihat cadangan berdasarkan kriteria.</li>
-        </ol></div>`;
+        </ol>`}</div>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;
     $('#bBukaFail').onclick = openProjectFile;
     $('#bSandar').onclick = backupAllProjects;
-    $('#bContoh').onclick = loadSample;
+    $('#bContoh').onclick = () => { if (isPF()) { setProject(PF.sampleProject()); toast('Data contoh Post-F (rekaan) dimuatkan: 48 petak.'); go('utama'); } else loadSample(); };
     $$('[data-buka]', VIEW).forEach(b => b.onclick = () => { if (openProject(b.dataset.buka)) { toast('Projek dibuka.'); go('utama'); } });
     $$('[data-salin]', VIEW).forEach(b => b.onclick = () => {
       const raw = localStorage.getItem(LSP(b.dataset.salin)); if (!raw) return;
@@ -311,16 +367,16 @@
       <div class="medan">${F.hsk}</div>
       <div class="medan"><label class="f">Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. KOMPARTMEN 64"></div>
       <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>
-      <div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
-        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).</div></div>`,
+      ${isPF() ? '' : `<div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
+        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).</div></div>`}`,
       [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Cipta', cls: 'utama' }]);
     bindHskDaerah($('.modal'), () => {});
     let failKad = [];
-    $('#kadBaru').addEventListener('change', e => { failKad = Array.from(e.target.files || []); });
+    if ($('#kadBaru')) $('#kadBaru').addEventListener('change', e => { failKad = Array.from(e.target.files || []); });
     const r = await pr;
     if (r.id !== 'ok') return;
     const cipta = () => {
-      const p = E.newProject();
+      const p = projekBaharu();
       p.header.jabatan = r.data.jabatan.toUpperCase(); p.header.kompatmen = r.data.kompatmen.toUpperCase(); p.header.hsk = r.data.hsk.toUpperCase(); p.header.daerah = r.data.daerah.toUpperCase();
       if (!p.header.daerah && hskJajahan(p.header.hsk).length === 1) p.header.daerah = hskJajahan(p.header.hsk)[0]; p.header.keluasan = numv(r.data.keluasan);
       setProject(p); toast('Projek baharu dicipta.');
@@ -346,7 +402,7 @@
         p.projek.forEach(x => setProject(x)); toast(`${p.projek.length} projek dipulihkan.`); go('utama'); return;
       }
       if (!p.plots) throw new Error('format');
-      setProject(p); toast('Fail projek dibuka: ' + f.name); go('utama');
+      setProject(p); toast(`Fail projek ${jenisOf(p) === 'postf' ? 'Post-F' : 'Pre-F'} dibuka: ${f.name}`); go('utama');
     } catch (e) { toast('Fail bukan fail projek PRE-F yang sah.', true); }
   }
 
@@ -476,6 +532,48 @@
   const KAT = d => d >= 30 ? ['B', '≥30'] : d >= 15 ? ['S', '15-30'] : d >= 5 ? ['K', '5-15'] : ['X', '-'];
   const spName = code => { const s = SI.byCode.get(+code); return s ? SI.names[s.n] : null; };
   const TCOLS = ['sp', 'd', 'balak', 'kual', 'pd', 'pk', 'sb'];
+  const TCOLS_PF = ['sp', 'd', 'balak', 'kual', 'st', 'sl', 'un', 'pj', 'sb'];
+  const tcols = () => isPF() ? TCOLS_PF : TCOLS;
+  // Post-F: kelas mengikut tajuk kad (>45, >30-45, >15-30, >5-15 cm)
+  const KAT_PF = d => { const k = PF.kelas(d); return [{ P45: 'B', P30: 'B', P15: 'S', P5: 'K', X: 'X' }[k] || 'X', k ? PF.LABEL_KELAS[k] : '-']; };
+  const besarPF = t => t.d > 15, kecilPF = t => t.d > 5 && t.d <= 15;
+  function tandaKosongPF(t) {
+    const ada = !E.isEmptyTree(t), b = ada && besarPF(t), k = ada && kecilPF(t);
+    return { sp: ada && !t.sp ? 'salah' : '', d: ada && !(t.d > 0) ? 'salah' : '',
+      balak: b && !t.balak ? 'amaran' : '', kual: b && !t.kual ? 'amaran' : '', st: b && !t.st ? 'amaran' : '', un: b && !t.un ? 'amaran' : '', sb: k && !t.sb ? 'amaran' : '' };
+  }
+  const rsTag = sp => sp && PF.rsSet(proj).has(+sp) ? ' <span class="tag ok" title="Jenis RS (Daftar Membanci Pemulihan 1982)">RS</span>' : '';
+  function treeRowPF(t, i) {
+    const nm = t.sp ? spName(t.sp) : ''; const tk = tandaKosongPF(t);
+    const b = !(t.d > 0) || besarPF(t), k = !(t.d > 0) || kecilPF(t);
+    const inp = (c, v, cls, extra) => `<input type="text" inputmode="decimal" class="${cls} ${tk[c] || ''}" data-c="${c}" data-ti="${i}" value="${v ? esc(v) : ''}" ${extra || ''} ${tk[c] ? 'title="Ruangan ini belum diisi"' : ''}>`;
+    const dis = (ok, v) => !ok && !v ? 'disabled' : '';
+    const [kc, kl] = KAT_PF(t.d);
+    return `<tr data-ti="${i}"><td class="nota no">${i + 1}</td><td class="kls"><span class="kat ${kc}">${kl}</span></td>
+      <td data-l="Kod spesies">${inp('sp', t.sp, 'w-sp' + (t.sp && !nm ? ' salah' : ''), 'list="dlSpesies" autocomplete="off"')}</td>
+      <td class="nama ${t.sp && !nm ? 'x' : ''}" data-l="Nama spesies" title="${esc(nm || '')}">${t.sp ? (nm ? esc(nm) + rsTag(t.sp) : '✗ Kod tiada dalam senarai') : ''}</td>
+      <td data-l="Diameter (cm)">${inp('d', t.d, 'w-d')}</td>
+      <td data-l="Bil. balak">${inp('balak', t.balak, 'w-s', dis(b, t.balak))}</td>
+      <td data-l="Kualiti">${inp('kual', t.kual, 'w-s', dis(b, t.kual))}</td>
+      <td data-l="Status">${inp('st', t.st, 'w-s', dis(b, t.st))}</td>
+      <td data-l="Silara">${inp('sl', t.sl, 'w-s', dis(b, t.sl))}</td>
+      <td data-l="Unggul">${inp('un', t.un, 'w-s', dis(b, t.un))}</td>
+      <td data-l="Pepanjat">${inp('pj', t.pj, 'w-s', dis(b, t.pj))}</td>
+      <td data-l="Kesuburan">${inp('sb', t.sb, 'w-s', dis(k, t.sb))}</td>
+      <td class="padam"><button class="btn kecil bahaya" data-del="${i}" title="Padam pokok" tabindex="-1">✕</button></td></tr>`;
+  }
+  function updateTreeRowPF(tr, t) {
+    const [kc, kl] = KAT_PF(t.d); $('td.kls', tr).innerHTML = `<span class="kat ${kc}">${kl}</span>`;
+    const nm = t.sp ? spName(t.sp) : '';
+    const nc = $('td.nama', tr); nc.innerHTML = t.sp ? (nm ? esc(nm) + rsTag(t.sp) : '✗ Kod tiada dalam senarai') : ''; nc.classList.toggle('x', !!(t.sp && !nm)); nc.title = nm || '';
+    const b = !(t.d > 0) || besarPF(t), k = !(t.d > 0) || kecilPF(t);
+    ['balak', 'kual', 'st', 'sl', 'un', 'pj'].forEach(c => { const i = $(`input[data-c="${c}"]`, tr); i.disabled = !b && !t[c]; });
+    const si = $('input[data-c="sb"]', tr); si.disabled = !k && !t.sb;
+    const tk = tandaKosongPF(t);
+    ['sp', 'd', 'balak', 'kual', 'st', 'un', 'sb'].forEach(c => { const i = $(`input[data-c="${c}"]`, tr); if (!i) return;
+      i.classList.toggle('salah', tk[c] === 'salah' || (c === 'sp' && !!(t.sp && !nm)));
+      i.classList.toggle('amaran', tk[c] === 'amaran' || (c === 'd' && (t.d > 200 || (t.d > 0 && t.d <= 5)))); });
+  }
 
   VIEWS.data = function () {
     if (st.plotIdx >= proj.plots.length) st.plotIdx = Math.max(0, proj.plots.length - 1);
@@ -484,9 +582,9 @@
         <span class="nota"><kbd>Enter</kbd> ruangan seterusnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya</span></div>
       <div class="editor"><div class="senarai-petak"><div class="atas">
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
-          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Tambah atau kemas kini kad banci Excel (.xlsx) dalam projek ini">${IKON('jadual')} Import Kad Banci</button></div>
+          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button>${isPF() ? '' : `<button class="btn kecil" id="bImportKadData" title="Tambah atau kemas kini kad banci Excel (.xlsx) dalam projek ini">${IKON('jadual')} Import Kad Banci</button>`}</div>
         </div><div class="isi" id="senaraiPetak">${listHTML(errPlots)}</div></div>
-        <div id="editorPetak">${proj.plots.length ? '' : '<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula, atau klik <b>Import Kad Banci</b>.</div>'}</div></div>
+        <div id="editorPetak">${proj.plots.length ? '' : `<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula${isPF() ? '.' : ', atau klik <b>Import Kad Banci</b>.'}</div>`}</div></div>
       <datalist id="dlSpesies">${SI.species.map(s => `<option value="${s.k}" label="${esc(SI.names[s.n] || '')}">`).join('')}</datalist>`;
     $('#cariPetak').addEventListener('input', e => { st.cariPetak = e.target.value; $('#senaraiPetak').innerHTML = listHTML(errPlots); });
     $('#senaraiPetak').addEventListener('click', e => {
@@ -497,7 +595,7 @@
     });
     $('#bTambahPetak').onclick = () => addPlot(false);
     $('#bTambahGarisan').onclick = () => addPlot(true);
-    $('#bImportKadData').onclick = () => importKadFlow('kemaskini');
+    if ($('#bImportKadData')) $('#bImportKadData').onclick = () => importKadFlow('kemaskini');
     $('#bSusun').onclick = () => { const cur = proj.plots[st.plotIdx]; proj.plots.sort((a, b) => a.g - b.g || a.p - b.p); st.plotIdx = Math.max(0, proj.plots.indexOf(cur)); touch(true); VIEWS.data(); toast('Petak disusun.'); };
     bindEditor($('#editorPetak'));
     if (proj.plots.length) renderEditor();
@@ -563,7 +661,7 @@
     const ed = $('#editorPetak');
     const n = (k, v, lbl) => `<div><label class="f">${lbl}</label><input type="text" inputmode="numeric" data-p="${k}" value="${v || ''}"></div>`;
     const errs = getValidasi().filter(x => x.pi === st.plotIdx);
-    const cnt = { B: 0, S: 0, K: 0 }; p.pokok.forEach(t => { const k = KAT(t.d)[0]; if (cnt[k] !== undefined) cnt[k]++; });
+    const cnt = { B: 0, S: 0, K: 0, P45: 0, P30: 0, P15: 0, P5: 0 }; p.pokok.forEach(t => { const k = isPF() ? PF.kelas(t.d) : KAT(t.d)[0]; if (cnt[k] !== undefined) cnt[k]++; });
     ed.innerHTML = `
       <div class="kad"><div class="baris-btn">
         <div style="width:90px"><label class="f">Garisan</label><input type="text" inputmode="numeric" data-p="g" value="${p.g || ''}"></div>
@@ -576,13 +674,18 @@
         ${errs.length ? `<div class="makluman ${errs.some(e => e.level === 'ralat') ? 'ralat' : 'amaran'}" style="margin:12px 0 0">${errs.slice(0, 6).map(e => esc(e.msg)).join('<br>')}${errs.length > 6 ? `<br>… ${errs.length - 6} lagi` : ''}</div>` : ''}
       </div>
       <div class="kad"><div class="baris-btn" style="margin-bottom:8px"><h2 style="margin:0">Pokok</h2>
-        <span class="kat B">≥30 cm: ${cnt.B}</span><span class="kat S">15-30 cm: ${cnt.S}</span><span class="kat K">5-15 cm: ${cnt.K}</span><div class="ruang"></div>
+        ${isPF() ? `<span class="kat B">>45 cm: ${cnt.P45}</span><span class="kat B">>30-45 cm: ${cnt.P30}</span><span class="kat S">>15-30 cm: ${cnt.P15}</span><span class="kat K">>5-15 cm: ${cnt.P5}</span>`
+          : `<span class="kat B">≥30 cm: ${cnt.B}</span><span class="kat S">15-30 cm: ${cnt.S}</span><span class="kat K">5-15 cm: ${cnt.K}</span>`}<div class="ruang"></div>
         <button class="btn kecil utama" id="bTambahPokok">+ Tambah pokok</button></div>
-        <div style="overflow-x:auto"><table class="pokok"><thead><tr><th>#</th><th>Kelas</th><th>Kod spesies</th><th>Nama spesies</th><th>Diameter (cm)</th><th>Bil. balak (1-5)</th><th>Kualiti (1-3)</th><th>Diam. pepanjat (cm)</th><th>Kod pepanjat (0/1)</th><th>Kesuburan (1-3)</th><th></th></tr></thead>
+        ${isPF() ? `<div style="overflow-x:auto"><table class="pokok"><thead><tr><th>#</th><th>Kelas (cm)</th><th>Kod spesies</th><th>Nama spesies</th><th>Diameter (cm)</th><th>Bil. balak</th><th>Kualiti (1-3)</th><th>Status (1-3)</th><th>Silara (1-4)</th><th>Unggul (1-5)</th><th>Pepanjat (0-9)</th><th>Kesuburan (1-3)</th><th></th></tr></thead>
+        <tbody id="tbPokok">${p.pokok.map(treeRowPF).join('')}</tbody></table></div>
+        <div class="nota" style="margin-top:6px">Kelas ditentukan oleh diameter mengikut kad: >45 dan >30-45 cm (petak utama 50 m × 20 m), >15-30 cm (petak kedua 25 m × 20 m), >5-15 cm (petak ketiga 10 m × 10 m).
+          Pokok >15 cm: bil. balak 5 m, kualiti balak pertama (1 = kupas, 2 = gergaji, 3 = tidak baik), <b>status</b> (1 = CT jenis RS, 2 = PCT bukan RS, 3 = NCT), silara (1-4), <b>unggul</b> (1 = D, 2 = C1, 3 = C2, 4 = S1, 5 = S2) dan bilangan <b>pepanjat</b> (0 = tiada, 9 = 9 atau lebih). Pokok >5-15 cm: <b>kesuburan</b> (1 = baik & subur, 2 = baik tidak subur, 3 = rosak/reput/patah).</div>`
+        : `<div style="overflow-x:auto"><table class="pokok"><thead><tr><th>#</th><th>Kelas</th><th>Kod spesies</th><th>Nama spesies</th><th>Diameter (cm)</th><th>Bil. balak (1-5)</th><th>Kualiti (1-3)</th><th>Diam. pepanjat (cm)</th><th>Kod pepanjat (0/1)</th><th>Kesuburan (1-3)</th><th></th></tr></thead>
         <tbody id="tbPokok">${p.pokok.map(treeRowHTML).join('')}</tbody></table></div>
-        <div class="nota" style="margin-top:6px">Kelas ditentukan automatik oleh diameter. Bil. balak & kualiti untuk pokok ≥30 cm; kesuburan untuk pokok 5-30 cm. Kualiti: 1 = Kupas, 2 = Gergaji, 3 = Cacat. Kesuburan: 1 = baik & subur, 2 = baik tidak subur / tidak baik subur, 3 = rosak/reput/patah. Pepanjat: 0 = tidak melingkari, 1 = melingkari.</div>
+        <div class="nota" style="margin-top:6px">Kelas ditentukan automatik oleh diameter. Bil. balak & kualiti untuk pokok ≥30 cm; kesuburan untuk pokok 5-30 cm. Kualiti: 1 = Kupas, 2 = Gergaji, 3 = Cacat. Kesuburan: 1 = baik & subur, 2 = baik tidak subur / tidak baik subur, 3 = rosak/reput/patah. Pepanjat: 0 = tidak melingkari, 1 = melingkari.</div>`}
       </div>
-      <div class="kad"><h2>Tumbuhan bawah, rotan, buluh & anak benih</h2>
+      ${isPF() ? panelBawahPF(p) : `<div class="kad"><h2>Tumbuhan bawah, rotan, buluh & anak benih</h2>
         <div class="mini-grid">
           ${n('bertam', p.bertam, 'Bertam (rumpun)')}${n('palma', p.palma, 'Palma (rumpun)')}
           <div><label class="f">Resam (% kawasan)</label><select data-p="resam"><option value="0">Tiada</option>${E.RESAM.map((r, i) => `<option value="${i + 1}" ${p.resam === i + 1 ? 'selected' : ''}>${i + 1}: ${r}%</option>`).join('')}</select></div>
@@ -594,7 +697,7 @@
           <tbody id="tbAb">${p.abList.map(abRowHTML).join('')}</tbody>
           <tfoot><tr><td colspan="2" class="nota">Jumlah</td><td class="n" id="abJum0">${p.abList.reduce((s, r) => s + (+r.a || 0), 0)}</td><td class="n" id="abJum1">${p.abList.reduce((s, r) => s + (+r.b || 0), 0)}</td><td></td></tr></tfoot></table></div>
         <button class="btn kecil" id="bTambahAb" style="margin-top:6px">+ Tambah anak benih</button>
-      </div>`;
+      </div>`}`;
     $('#bTambahPokok').onclick = addTree;
     $('#bTambahAb').onclick = () => { p.abList.push({ sp: 0, a: 0, b: 0 }); touch(); renderEditor(); const i = $(`#tbAb input[data-ai="${p.abList.length - 1}"][data-ab="sp"]`); if (i) i.focus(); };
     $('#bPrev').onclick = () => navPlot(-1); $('#bNext').onclick = () => navPlot(1);
@@ -618,7 +721,7 @@
         touch(); if (k === 'g' || k === 'p') refreshListItem();
       } else if (el.dataset.ab) {
         const r = p.abList[+el.dataset.ai]; r[el.dataset.ab] = intv(el.value); touch();
-        if (el.dataset.ab === 'sp') { const nm = r.sp ? spName(r.sp) : ''; el.closest('tr').querySelector('.ab-nama').textContent = r.sp ? (nm || '✗ Kod tiada dalam senarai') : ''; }
+        if (el.dataset.ab === 'sp') { const nm = r.sp ? spName(r.sp) : ''; el.closest('tr').querySelector('.ab-nama').innerHTML = r.sp ? (nm ? esc(nm) + (isPF() ? rsTag(r.sp) : '') : '✗ Kod tiada dalam senarai') : ''; }
         $('#abJum0').textContent = p.abList.reduce((s, x) => s + (+x.a || 0), 0); $('#abJum1').textContent = p.abList.reduce((s, x) => s + (+x.b || 0), 0);
       } else if (el.dataset.arr) {
         p[el.dataset.arr][+el.dataset.i] = intv(el.value); touch();
@@ -626,7 +729,7 @@
         const ti = +el.dataset.ti, t = p.pokok[ti], c = el.dataset.c;
         t[c] = c === 'd' ? numv(el.value) : intv(el.value);
         if (c === 'd' && !(t.slot === 4 && t.d >= 15 && t.d < 30)) t.slot = 0;
-        touch(); updateTreeRow(el.closest('tr'), t);
+        touch(); (isPF() ? updateTreeRowPF : updateTreeRow)(el.closest('tr'), t);
       }
     });
     ed.addEventListener('change', e => {
@@ -644,7 +747,7 @@
       const el = e.target; const p = cur(); if (!p) return;
       if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); navPlot(e.key === 'PageDown' ? 1 : -1); return; }
       if (!el.dataset.c) return;
-      const ti = +el.dataset.ti, ci = TCOLS.indexOf(el.dataset.c);
+      const ti = +el.dataset.ti, ci = tcols().indexOf(el.dataset.c);
       if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); addTree(); return; }
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -656,14 +759,29 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (el.list && el.value && e.key === 'ArrowDown' && !e.ctrlKey) return; // benarkan pilihan senarai
         const nti = ti + (e.key === 'ArrowDown' ? 1 : -1);
-        const nx = $(`#tbPokok input[data-ti="${nti}"][data-c="${TCOLS[ci]}"]`); if (nx) { e.preventDefault(); nx.focus(); nx.select(); }
+        const nx = $(`#tbPokok input[data-ti="${nti}"][data-c="${tcols()[ci]}"]`); if (nx) { e.preventDefault(); nx.focus(); nx.select(); }
       }
     });
+  }
+  // Post-F: bertam, buluh, palma (bilangan 0-9), resam, halia, pisang (kelas 1-5), anak pokok & anak benih (ruangan 21-26, 75-82)
+  function panelBawahPF(p) {
+    const n = (k, v, lbl) => `<div><label class="f">${lbl}</label><input type="text" inputmode="numeric" data-p="${k}" value="${v || ''}"></div>`;
+    const kls = (k, lbl) => `<div><label class="f">${lbl}</label><select data-p="${k}"><option value="0">-</option>${PF.KELAS5.map((r, i) => `<option value="${i + 1}" ${p[k] === i + 1 ? 'selected' : ''}>${i + 1}: ${r}</option>`).join('')}</select></div>`;
+    return `<div class="kad"><h2>Bertam, buluh, palma, resam, halia, pisang & anak pokok</h2>
+      <div class="mini-grid">${n('bertam', p.bertam, 'Bertam (rumpun, 0-9)')}${n('bulr', p.bulr, 'Buluh (rumpun, 0-9)')}${n('palma', p.palma, 'Palma >2 m (batang, 0-9)')}
+        ${kls('resam', 'Resam (% petak)')}${kls('halia', 'Halia (% petak)')}${kls('pisang', 'Pisang (% petak)')}</div>
+      <div class="nota">Petak utama 50 m × 20 m. Bertam & buluh: rumpun berdiameter pangkal 50 cm ke atas. Kod 9 = 9 atau lebih. Kelas resam/halia/pisang: 1 = 0-20% ... 5 = 81-100%.</div>
+      <h3>Anak pokok & anak benih (petak keempat 5 m × 5 m / kelima 2 m × 2 m)</h3>
+      <div style="overflow-x:auto"><table class="t ab"><thead><tr><th>Kod spesies</th><th>Nama spesies</th><th class="n">Anak pokok (>1.5 m tinggi - 5 cm)</th><th class="n">Anak benih (15 cm - 1.5 m tinggi)</th><th></th></tr></thead>
+        <tbody id="tbAb">${p.abList.map(abRowHTML).join('')}</tbody>
+        <tfoot><tr><td colspan="2" class="nota">Jumlah</td><td class="n" id="abJum0">${p.abList.reduce((s, r) => s + (+r.a || 0), 0)}</td><td class="n" id="abJum1">${p.abList.reduce((s, r) => s + (+r.b || 0), 0)}</td><td></td></tr></tfoot></table></div>
+      <button class="btn kecil" id="bTambahAb" style="margin-top:6px">+ Tambah spesies</button>
+      <div class="nota">Rekod setiap spesies dalam baris berasingan supaya anak pokok/benih jenis RS dapat dikenal pasti (Format 4A & 4B).</div></div>`;
   }
   function abRowHTML(r, i) {
     const nm = r.sp ? spName(r.sp) : '';
     const inp = (k, v, w) => `<input type="text" inputmode="numeric" data-ab="${k}" data-ai="${i}" value="${v || ''}" style="width:${w}" ${k === 'sp' ? 'list="dlSpesies" autocomplete="off"' : ''}>`;
-    return `<tr><td>${inp('sp', r.sp, '84px')}</td><td class="nota ab-nama">${r.sp ? (nm ? esc(nm) : '✗ Kod tiada dalam senarai') : (r.nama ? `<span style="color:var(--merah)">Kad: ${esc(r.nama)} - isi kod</span>` : '')}</td>
+    return `<tr><td>${inp('sp', r.sp, '84px')}</td><td class="nota ab-nama">${r.sp ? (nm ? esc(nm) + (isPF() ? rsTag(r.sp) : '') : '✗ Kod tiada dalam senarai') : (r.nama ? `<span style="color:var(--merah)">Kad: ${esc(r.nama)} - isi kod</span>` : '')}</td>
       <td class="n">${inp('a', r.a, '70px')}</td><td class="n">${inp('b', r.b, '70px')}</td><td><button class="btn kecil bahaya" data-abdel="${i}" tabindex="-1">✕</button></td></tr>`;
   }
   function updateTreeRow(tr, t) {
@@ -681,7 +799,7 @@
   }
   function addTree() {
     const p = proj.plots[st.plotIdx]; p.pokok.push(E.emptyTree()); touch();
-    const tb = $('#tbPokok'); tb.insertAdjacentHTML('beforeend', treeRowHTML(p.pokok[p.pokok.length - 1], p.pokok.length - 1));
+    const tb = $('#tbPokok'); tb.insertAdjacentHTML('beforeend', (isPF() ? treeRowPF : treeRowHTML)(p.pokok[p.pokok.length - 1], p.pokok.length - 1));
     refreshListItem(); const i = $(`#tbPokok input[data-ti="${p.pokok.length - 1}"][data-c="sp"]`); if (i) i.focus();
   }
   function navPlot(d) {
@@ -789,6 +907,73 @@
     regen();
   };
 
+  /* ======================= POST-F: LAPORAN FORMAT 1-4 ===================== */
+  VIEWS.laporanPf = function () {
+    const L = st.lapPf;
+    VIEW.innerHTML = `${sepandukData()}<div class="tiada-cetak"><h1>Laporan Format 1 - 4</h1><p class="sub">Keputusan pemprosesan data Inventori Hutan Selepas Tebangan (Lampiran 18.11 - 18.14). Boleh dicetak, disimpan sebagai PDF atau dieksport ke Excel.</p>
+      <div class="kad"><div class="baris-btn" style="margin-bottom:8px"><b>Format:</b>
+        ${PF.FORMAT.map(j => `<label title="${esc(j.nama)}"><input type="checkbox" class="cbF" value="${j.id}" ${L.format.indexOf(j.id) >= 0 ? 'checked' : ''}> ${j.id === 'INT' ? 'Interpretasi' : j.id}</label>`).join(' ')}
+        <button class="btn kecil" id="bFSemua">Semua</button></div>
+        <div class="laporan-kawalan">${filterControls('pf')}</div>
+        <div class="baris-btn" style="margin-top:12px"><button class="btn utama" id="bJana">${IKON('jana')} Jana laporan</button><button class="btn" id="bCetak">${IKON('cetak')} Cetak / Simpan PDF</button>
+          <button class="btn" id="bExcel">${IKON('jadual')} Eksport Excel</button><button class="btn" id="bCSV">Eksport CSV</button></div>
+      </div></div>
+      <div id="output"></div>`;
+    const regen = () => {
+      L.format = $$('.cbF', VIEW).filter(c => c.checked).map(c => c.value);
+      readFilter('pf');
+      $('#output').innerHTML = PF.formatHTML(proj, { format: L.format, filter: st.lap.filter }).html;
+    };
+    $('#bFSemua').onclick = () => { $$('.cbF', VIEW).forEach(c => c.checked = true); regen(); };
+    $('#pfMode').onchange = () => { readFilter('pf'); VIEWS.laporanPf(); };
+    $$('.cbF', VIEW).forEach(c => c.onchange = regen);
+    $('#bJana').onclick = regen;
+    ikatSepanduk();
+    $('#bCetak').onclick = async () => { if (!await sahkanSebelumKeluar('dicetak')) return; regen(); setTimeout(() => window.print(), 50); };
+    $('#bExcel').onclick = async () => { if (!await sahkanSebelumKeluar('dieksport')) return; regen(); download('POSTF_' + safeName(projName(proj)) + '.xls', R.toExcelHTML($('#output'), projName(proj)), 'application/vnd.ms-excel'); };
+    $('#bCSV').onclick = async () => { if (!await sahkanSebelumKeluar('dieksport')) return; regen(); download('POSTF_' + safeName(projName(proj)) + '.csv', R.tablesToCSV($('#output')), 'text/csv;charset=utf-8'); };
+    regen();
+  };
+
+  /* ===================== POST-F: RAWATAN SILVIKULTUR ===================== */
+  VIEWS.rawatan = function () {
+    const res = PF.compute(proj, { filter: st.lap.filter });
+    if (!res.n) { VIEW.innerHTML = '<h1>Penentuan Rawatan Silvikultur</h1><div class="kad kosong">Tiada data untuk diproses.</div>'; return; }
+    const it = PF.interpret(res);
+    const warna = /^Tiada rawatan/.test(it.rawatan) ? 'ok' : (/mengaya/i.test(it.rawatan) ? 'ralat' : 'amaran');
+    VIEW.innerHTML = `${sepandukData()}<h1>Penentuan Rawatan Silvikultur</h1>
+      <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran Lampiran 18.15 dan Jadual A, B, C (Lampiran 18.16), BAB 18. ${res.n} petak inventori.</p>
+      <div class="kad keputusan-rawatan ${warna}"><div class="grid g2" style="gap:12px">
+        <div><div class="l">Kaedah rawatan</div><div class="n">${esc(it.rawatan)}</div></div>
+        <div><div class="l">Status kompartmen</div><div class="n">${esc(it.status)}</div></div></div>
+        <div class="nota" style="margin-top:8px">Ditentukan oleh Jadual ${it.jadual} (Lampiran 18.16), kategori ${esc(it.kategori)}.</div></div>
+      <div class="kad"><h2>Langkah interpretasi</h2>
+        <div class="langkah-rawatan">${it.langkah.map(l => `<div class="langkah ${l.lulus ? 'ya' : 'tidak'}">
+          <div class="no">LANGKAH ${esc(l.no)}</div><div class="teks">${esc(l.teks)}<div class="nota">${esc(l.rujuk)}</div></div>
+          <div class="nilai"><b>${f2(l.nilai)}${l.unit === '%' ? '%' : ''}</b><div class="nota">syarat ${l.op} ${l.piawai}${l.unit === '%' ? '%' : ' pokok/ha'}</div></div>
+          <div class="tanda">${l.lulus ? '✓' : '✗'}</div></div>`).join('')}</div>
+        <p class="nota">Proses bermula dengan kelas kebesaran terbesar (>45 cm). Jika stok tidak mencukupi, kelas yang lebih kecil dinilai bersama stok setara kelas di atasnya (×2, ×3, ×4) sehingga keputusan diperoleh.</p></div>
+      <div class="grid g2">
+        <div class="kad"><h2>Piawai kecukupan stok (Jadual 18.4)</h2><table class="t"><thead><tr><th>Kategori</th><th>Kelas kebesaran</th><th>Kualiti dikehendaki</th><th class="n">Kandungan minimum</th></tr></thead><tbody>
+          <tr><td>Pokok besar</td><td>>45 cm</td><td>Status 1</td><td class="n">25 pokok/ha</td></tr>
+          <tr><td>Pokok kecil</td><td>>30-45 cm</td><td>Status 1</td><td class="n">32 pokok/ha</td></tr>
+          <tr><td>Jaras besar</td><td>>15-30 cm</td><td>Status 1</td><td class="n">100 pokok/ha</td></tr>
+          <tr><td>Jaras kecil</td><td>>5-15 cm</td><td>Kesuburan 1, jenis RS</td><td class="n">400 pokok/ha</td></tr>
+          <tr><td>Anak pokok</td><td>>150 cm tinggi - 5 cm</td><td>Jenis RS</td><td class="n">50% petak berisi</td></tr>
+          <tr><td>Anak benih</td><td>>15 - 150 cm tinggi</td><td>Jenis RS</td><td class="n">30% petak berisi</td></tr></tbody></table></div>
+        <div class="kad"><h2>Ringkasan gangguan</h2><table class="t"><tbody>
+          <tr><td>Petak diganggu bertam (≥1 rumpun)</td><td class="n">${f2(res.pctBertam)}%</td></tr>
+          <tr><td>Petak diganggu buluh (≥1 rumpun)</td><td class="n">${f2(res.pctBuluh)}%</td></tr>
+          <tr><td>Petak resam >40%</td><td class="n">${f2(res.pctResam)}%</td></tr>
+          <tr><td>Petak halia >40%</td><td class="n">${f2(res.pctHalia)}%</td></tr>
+          <tr><td>Petak pisang >40%</td><td class="n">${f2(res.pctPisang)}%</td></tr>
+          <tr><td>Petak berisi anak pokok RS</td><td class="n">${f2(res.pctAnakPokokRS)}%</td></tr>
+          <tr><td>Petak berisi anak benih RS</td><td class="n">${f2(res.pctAnakBenihRS)}%</td></tr></tbody></table></div></div>
+      <p class="nota">G = menggelang pokok; CL = memotong akar/pepanjat; GCL = kedua-duanya. Keputusan ini alat bantu; keputusan muktamad tertakluk kepada penilaian pegawai. Cetak keputusan melalui <a href="#" data-go="laporanPf">Laporan Format 1 - 4</a> (pilihan Interpretasi).</p>`;
+    $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
+    ikatSepanduk();
+  };
+
   /* ======================== HAD TEBANGAN (SMS) ========================= */
   VIEWS.sms = function () {
     const sett = S(); const cr = sett.kriteria;
@@ -855,14 +1040,21 @@
         <span class="nota">${rows.length} dipaparkan</span><div class="ruang"></div>
         <button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button>
         ${proj.customSpecies ? '<button class="btn kecil bahaya" id="bSpReset">Pulih senarai asal</button>' : ''}</div>
-        <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th><th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th><th></th></tr></thead><tbody>
-        ${rows.map(s => `<tr><td class="n"><b>${s.k}</b></td><td>${esc(SI.names[s.n])}</td><td class="n">${s.g}</td><td>${s.d === 10 ? '<span class="tag ok">Dipterokap</span>' : '<span class="tag">Bukan dipterokap</span>'}</td>
+        ${isPF() ? `<p class="nota" style="margin-top:0">Lajur <b>RS</b>: jenis dalam Daftar Membanci Pemulihan 1982 (BAB 17, Lampiran 17.12), digunakan untuk status CT/PCT, Format 1B, 4A dan 4B. Klik kotak untuk menukar bagi projek ini. ${proj.rsKod ? '<button class="btn kecil bahaya" id="bRsReset">Pulih senarai RS asal</button>' : ''}</p>` : ''}
+        <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th>${isPF() ? '<th>RS</th>' : ''}<th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th><th></th></tr></thead><tbody>
+        ${rows.map(s => `<tr><td class="n"><b>${s.k}</b></td><td>${esc(SI.names[s.n])}</td>${isPF() ? `<td><input type="checkbox" data-rs="${s.k}" ${PF.rsSet(proj).has(s.k) ? 'checked' : ''}></td>` : ''}<td class="n">${s.g}</td><td>${s.d === 10 ? '<span class="tag ok">Dipterokap</span>' : '<span class="tag">Bukan dipterokap</span>'}</td>
           <td>${pas[s.p] || s.p}</td><td class="nota">${esc((SI.names[s.s] || '').replace(/^JUMLAH\s+/, ''))}</td><td class="n">${used.get(s.k) || ''}</td><td><button class="btn kecil" data-sp="${s.k}">Edit</button></td></tr>`).join('')}
         </tbody></table></div></div>`;
     $('#spCari').addEventListener('input', e => { st.spCari = e.target.value; const pos = e.target.selectionStart; VIEWS.spesies(); const i = $('#spCari'); i.focus(); i.setSelectionRange(pos, pos); });
     $('#spKump').onchange = e => { st.spKump = e.target.value; VIEWS.spesies(); };
     $$('[data-sp]', VIEW).forEach(b => b.onclick = () => editSpecies(+b.dataset.sp));
     $('#bSpBaru').onclick = () => editSpecies(null);
+    $$('[data-rs]', VIEW).forEach(c => c.onchange = () => {
+      const set = new Set(PF.rsSet(proj)); const k = +c.dataset.rs;
+      if (c.checked) set.add(k); else set.delete(k);
+      proj.rsKod = [...set].sort((a, b) => a - b); touch(true); toast(`Kod ${k} ${c.checked ? 'ditanda' : 'tidak lagi ditanda'} sebagai jenis RS.`);
+    });
+    const rsr = $('#bRsReset'); if (rsr) rsr.onclick = () => { delete proj.rsKod; touch(true); VIEWS.spesies(); toast('Senarai RS asal (Lampiran 17.12) digunakan.'); };
     const rs = $('#bSpReset'); if (rs) rs.onclick = async () => { if (await confirmBox('Pulih senarai asal', 'Buang semua perubahan senarai spesies untuk projek ini?')) { proj.customSpecies = null; proj.customNames = null; rebuildSI(); touch(true); VIEWS.spesies(); } };
   };
   async function editSpecies(code) {
@@ -895,6 +1087,29 @@
 
   /* ============================== TETAPAN ============================== */
   VIEWS.tetapan = function () {
+    if (isPF()) {
+      const P = PF.PIAWAI, Lh = PF.LUAS;
+      VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
+        <div class="makluman info">Nilai diambil daripada Manual Perhutanan BAB 18 (Jadual 18.1, Jadual 18.4, Lampiran 18.16). <b>Nilai dikunci dan tidak boleh diubah.</b></div>
+        <div class="grid g2"><div class="kad"><h2>Saiz petak inventori (Jadual 18.1)</h2><table class="t"><thead><tr><th>Petak</th><th>Ukuran</th><th class="n">Keluasan (ha)</th><th>Yang dibanci</th></tr></thead><tbody>
+          <tr><td>Utama</td><td>50 m × 20 m</td><td class="n">${Lh.utama}</td><td>Pokok >30 cm, pepanjat, bertam, buluh, palma, resam, halia, pisang</td></tr>
+          <tr><td>Kedua</td><td>25 m × 20 m</td><td class="n">${Lh.kedua}</td><td>Pokok >15-30 cm dan pepanjatnya</td></tr>
+          <tr><td>Ketiga</td><td>10 m × 10 m</td><td class="n">${Lh.ketiga}</td><td>Kayu jaras kecil >5-15 cm</td></tr>
+          <tr><td>Keempat</td><td>5 m × 5 m</td><td class="n">${Lh.keempat}</td><td>Anak pokok >1.5 m tinggi - 5 cm</td></tr>
+          <tr><td>Kelima</td><td>2 m × 2 m</td><td class="n">${Lh.kelima}</td><td>Anak benih 15 cm - 1.5 m tinggi</td></tr></tbody></table>
+          <p class="nota">Nilai sehektar = bilangan pokok ÷ (bilangan petak × keluasan petak). Luas pangkal (BA) = π × D² / 40 000.</p></div>
+        <div class="kad"><h2>Piawai & faktor setara (Jadual 18.4)</h2><table class="t"><tbody>
+          <tr><td>Pokok >45 cm status 1</td><td class="n">≥ ${P.p45} pokok/ha</td></tr>
+          <tr><td>Pokok >30-45 cm status 1 (+ setara >45 cm × ${P.setara30})</td><td class="n">≥ ${P.p30} pokok/ha</td></tr>
+          <tr><td>Pokok >15-30 cm status 1 (+ setara >30-45 cm × ${P.setara15})</td><td class="n">≥ ${P.p15} pokok/ha</td></tr>
+          <tr><td>Pokok >5-15 cm kesuburan 1 jenis RS (+ setara >15-30 cm × ${P.setara5})</td><td class="n">≥ ${P.p5} pokok/ha</td></tr>
+          <tr><td>Anak pokok jenis RS</td><td class="n">≥ ${P.anakPokok}% petak berisi</td></tr>
+          <tr><td>Anak benih jenis RS</td><td class="n">≥ ${P.anakBenih}% petak berisi</td></tr>
+          <tr><td>Gangguan bertam/buluh - Jadual B / Jadual C</td><td class="n">${P.bbJadualB}% / ${P.bbJadualC}% petak</td></tr>
+          <tr><td>Gangguan resam/halia/pisang (kelas ≥${P.rhpKelas}, >40% petak) - Jadual C</td><td class="n">${P.rhpJadualC}% petak</td></tr>
+          <tr><td>Pokok status 3 >30-45 cm + setara >45 cm</td><td class="n">${P.status3} pokok/ha</td></tr></tbody></table></div></div>`;
+      return;
+    }
     // Paparan sahaja: semua nilai telah disahkan dan dikunci (tidak boleh diubah oleh pengguna)
     const s = S();
     const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" value="${s[k]}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
@@ -931,6 +1146,31 @@
 
   /* =============================== BANTUAN ============================= */
   VIEWS.bantuan = function () {
+    if (isPF()) {
+      VIEW.innerHTML = `<div class="kad bantuan" style="max-width:980px">
+      <h1>Panduan Pengguna Sistem POST-F</h1>
+      <p>Sistem Inventori Hutan Selepas Tebangan (Post-F) mengikut Manual Perhutanan BAB 18, para 4.1. Inventori dijalankan 2 - 5 tahun selepas kompartmen diusahasilkan untuk menentukan rawatan silvikultur.</p>
+      <h2>1. Kemasukan data (Kad Inventori Hutan Selepas Tebangan, Lampiran 18.2)</h2>
+      <table class="t" style="max-width:860px"><thead><tr><th>Kelas</th><th>Petak</th><th>Ruangan yang direkod</th></tr></thead><tbody>
+        <tr><td><span class="kat B">>45</span> <span class="kat B">>30-45</span></td><td>Utama 50 m × 20 m</td><td>Kod, diameter, bil. balak, kualiti, status, silara, unggul, pepanjat (ruangan 27-53)</td></tr>
+        <tr><td><span class="kat S">>15-30</span></td><td>Kedua 25 m × 20 m</td><td>Seperti di atas (ruangan 54-66)</td></tr>
+        <tr><td><span class="kat K">>5-15</span></td><td>Ketiga 10 m × 10 m</td><td>Kod, diameter, kesuburan (ruangan 67-74)</td></tr>
+        <tr><td>Anak pokok / benih</td><td>Keempat 5 × 5 m / kelima 2 × 2 m</td><td>Kod, bilangan >1.5 m - 5 cm, bilangan 15 cm - 1.5 m (ruangan 75-82)</td></tr></tbody></table>
+      <p>Bertam, buluh dan palma direkod sebagai bilangan (0 - 9, kod 9 = 9 atau lebih); resam, halia dan pisang sebagai kelas peratus petak (1 = 0-20% ... 5 = 81-100%).</p>
+      <h2>2. Kod (Lampiran 18.3)</h2>
+      <ul><li><b>Status:</b> 1 = Pokok Tebangan Akhir (CT) - jenis RS yang boleh menghasilkan balak 5 m kualiti 1 atau 2; 2 = Pokok Tebangan Akhir Berpotensi (PCT) - bukan jenis RS, balak 5 m kualiti 1 atau 2; 3 = Bukan Pokok Tebangan Akhir (NCT).</li>
+        <li><b>Silara:</b> 1 = berbentuk baik dan sempurna; 2 = dahan di satu bahagian sempurna; 3 = tidak berbentuk baik dan kecil; 4 = dahan besar patah atau rosak.</li>
+        <li><b>Unggul:</b> 1 = D (bebas dan unggul); 2 = C1 (seunggul dengan pokok berbatang baik); 3 = C2 (seunggul dengan pokok berbatang buruk/cacat); 4 = S1 (dinaungi pokok berbatang baik); 5 = S2 (dinaungi pokok berbatang buruk/cacat).</li>
+        <li><b>Pepanjat:</b> bilangan pepanjat pada pokok CT dan PCT >15 cm (0 = tiada, 9 = 9 atau lebih).</li>
+        <li><b>Kesuburan (KSN):</b> 1 = rupa batang baik dan subur; 2 = rupa batang baik tetapi tidak subur; 3 = rosak, reput, patah.</li>
+        <li><b>Jenis RS:</b> Daftar Membanci Pemulihan 1982 (BAB 17, Lampiran 17.12). Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
+      <h2>3. Laporan Format 1 - 4 (Lampiran 18.11 - 18.14)</h2>
+      <ul>${PF.FORMAT.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
+      <h2>4. Penentuan rawatan silvikultur</h2>
+      <p>Mengikut carta aliran Lampiran 18.15: bermula dengan pokok >45 cm status 1 (≥25 pokok/ha), kemudian >30-45 cm (≥32, termasuk setara >45 cm × 2), >15-30 cm (≥100, termasuk setara >30-45 cm × 3), >5-15 cm kesuburan 1 jenis RS (≥400, termasuk setara >15-30 cm × 4), anak pokok RS (≥50% petak berisi) dan anak benih RS (≥30% petak berisi). Jenis rawatan dan status kompartmen ditentukan oleh Jadual A, B atau C (Lampiran 18.16). Kiraan langkah disahkan dengan contoh interpretasi Kompartmen 3, HS Sg. Karang dalam BAB 18.</p>
+    </div>`;
+      return;
+    }
     VIEW.innerHTML = `<div class="kad bantuan" style="max-width:980px">
       <h1>Panduan Pengguna Sistem PRE-F</h1>
       <h2>1. Kemasukan data</h2>
@@ -979,11 +1219,10 @@
     if (window.outerWidth >= screen.availWidth - 8 && window.outerHeight >= screen.availHeight - 8) return;
     try { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } catch (e) { /* diabaikan */ }
   })();
-  const last = localStorage.getItem(LS_LAST);
-  if (last && localStorage.getItem(LSP(last))) openProject(last);
+  setModul(null);
   // Logo dipaparkan terus daripada HTML; applyLogos hanya selepas semakan fail selesai
   probeLogoFiles(() => { applyLogos(); if (view === 'kawasan' || view === 'laporan') VIEWS[view](); });
-  go('utama');
+  go('pilih');
   // Komputer: beforeunload. Telefon: pagehide / visibilitychange (apabila aplikasi ditukar atau skrin dikunci)
   window.addEventListener('beforeunload', flushSave);
   window.addEventListener('pagehide', flushSave);

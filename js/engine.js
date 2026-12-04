@@ -108,11 +108,13 @@
   /* ---------------------------- MODEL DATA ------------------------------ */
   function emptyPlot(g, p) {
     return { g: g || 0, p: p || 0, kod: '', info: '', bertam: 0, palma: 0, resam: 0,
-             rotan: [0, 0, 0, 0, 0, 0, 0], buluh: [0, 0, 0], ab: [0, 0], abKod: 0, abList: [], nota: '', pokok: [] };
+             rotan: [0, 0, 0, 0, 0, 0, 0], buluh: [0, 0, 0], ab: [0, 0], abKod: 0, abList: [], nota: '', pokok: [],
+             bulr: 0, halia: 0, pisang: 0 }; // bulr/halia/pisang: Post-F (rumpun buluh, kelas halia & pisang)
   }
-  function emptyTree(sp, d) { return { sp: sp || 0, d: d || 0, balak: 0, kual: 0, pd: 0, pk: 0, sb: 0, slot: 0 }; }
+  // st/sl/un/pj: Post-F (status, silara, unggul, bilangan pepanjat)
+  function emptyTree(sp, d) { return { sp: sp || 0, d: d || 0, balak: 0, kual: 0, pd: 0, pk: 0, sb: 0, slot: 0, st: 0, sl: 0, un: 0, pj: 0 }; }
   // Baris pokok yang belum diisi langsung (cth. baris baharu) - diabaikan dalam semakan, statistik & eksport
-  function isEmptyTree(t) { return !t || (!t.sp && !t.d && !t.balak && !t.kual && !t.pd && !t.pk && !t.sb); }
+  function isEmptyTree(t) { return !t || (!t.sp && !t.d && !t.balak && !t.kual && !t.pd && !t.pk && !t.sb && !t.st && !t.sl && !t.un && !t.pj); }
   // Sub-petak B (25 m x 20 m): hanya pokok 15-30 cm yang dilingkari pepanjat (kad ruangan 88-98).
   // Tidak dikira dalam jadual dirian (Jadual 1-4), hanya dalam Jadual 5 (pepanjat) & 11 (kesuburan).
   const isSubB = t => t && t.slot === 4;

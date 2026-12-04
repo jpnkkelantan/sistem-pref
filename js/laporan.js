@@ -271,5 +271,5 @@
     return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${body}</body></html>`;
   }
 
-  window.PrefReports = { JADUAL, generate, matriksOpsyen, tablesToCSV, toExcelHTML, jadualOpsyen };
+  window.PrefReports = { JADUAL, generate, matriksOpsyen, tablesToCSV, toExcelHTML, jadualOpsyen, kepala, page };
 })();

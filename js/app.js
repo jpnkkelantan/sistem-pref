@@ -978,8 +978,6 @@
     const it = PF.interpret(res);
     const warna = /^Tiada rawatan/.test(it.rawatan) ? 'ok' : (/mengaya/i.test(it.rawatan) ? 'ralat' : 'amaran');
     const pct = l => l.unit === '%' ? '%' : '';
-    const ikon = { ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', ralat: '<path d="M12 21V11"/><path d="M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 13c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>',
-      amaran: '<path d="M14.5 4 20 9.5 9.5 20H4v-5.5L14.5 4z"/><path d="m12 6.5 5.5 5.5"/>' }[warna];
     // Peringkat utama carta aliran (kelas kebesaran -> anak pokok -> anak benih)
     const PERINGKAT = { '2': '>45 cm', '3(b)': '>30-45 cm', '4(b)': '>15-30 cm', '5(b)': '>5-15 cm', '6(b)': 'Anak pokok RS', '7(b)': 'Anak benih RS' };
     // Borang semakan: langkah penentu = langkah carta aliran utama terakhir yang dinilai (yang memilih jadual)
@@ -999,15 +997,11 @@
     VIEW.innerHTML = `${sepandukData()}<div class="rw-kepala"><div><h1>Penentuan Rawatan Silvikultur</h1>
         <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran dan Jadual A, B, C.</p></div>
         <div class="rw-meta"><span class="rw-cip"><b>${res.n}</b> petak inventori</span><span class="rw-cip">Jadual <b>${it.jadual}</b></span></div></div>
-      <div class="rw-keputusan ${warna}">
-        <div class="rw-kiri"><div class="rw-overline">Keputusan</div>
-          <div class="rw-rawatan"><div class="rw-ikon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ikon}</svg></div>
-            <div><div class="rw-overline" style="letter-spacing:.5px">Kaedah rawatan</div><div class="n">${esc(it.rawatan)}</div></div></div>
-          <span class="rw-status"><i></i>Status kompartmen: ${esc(it.status)}</span>
-          <div class="rw-nota">Ditentukan oleh <b>Jadual ${it.jadual}</b> · kategori ${esc(it.kategori)} · lihat langkah di bawah</div></div></div>
       <div class="kad"><h2>Langkah interpretasi</h2>
         <p class="nota" style="margin:0">Semakan mengikut carta aliran BAB 18. Langkah bertanda <b>PENENTU</b> memilih jadual rawatan.</p>
-        <div class="bs"><div class="bs-kp"><div>Langkah</div><div>Kriteria</div><div class="n">Nilai</div><div class="n">Syarat</div><div class="c">Memenuhi?</div></div>${langkah}</div>
+        <div class="bs"><div class="bs-kp"><div>Langkah</div><div>Kriteria</div><div class="n">Nilai</div><div class="n">Syarat</div><div class="c">Memenuhi?</div></div>${langkah}
+          <div class="bs-hasil ${warna}"><div><div class="tk">Keputusan rawatan</div><div class="r">${esc(it.rawatan)}</div><div class="s">Status kompartmen: ${esc(it.status)} · kategori ${esc(it.kategori)}</div></div>
+          <div class="j"><span class="tk">Jadual</span><b>${it.jadual}</b></div></div></div>
         <p class="rw-kaki">Proses bermula dengan kelas kebesaran terbesar (>45 cm). Jika stok tidak mencukupi, kelas yang lebih kecil dinilai bersama stok setara kelas di atasnya (×2, ×3, ×4) sehingga keputusan diperoleh.</p></div>
       <div class="grid g2">
         <div class="kad"><h2>Piawai kecukupan stok</h2><table class="t"><thead><tr><th>Kategori</th><th>Kelas kebesaran</th><th>Kualiti dikehendaki</th><th class="n">Kandungan minimum</th></tr></thead><tbody>

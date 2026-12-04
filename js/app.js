@@ -1178,11 +1178,11 @@
         <li><b>Unggul:</b> 1 = D (bebas dan unggul); 2 = C1 (seunggul dengan pokok berbatang baik); 3 = C2 (seunggul dengan pokok berbatang buruk/cacat); 4 = S1 (dinaungi pokok berbatang baik); 5 = S2 (dinaungi pokok berbatang buruk/cacat).</li>
         <li><b>Pepanjat:</b> bilangan pepanjat pada pokok CT dan PCT >15 cm (0 = tiada, 9 = 9 atau lebih).</li>
         <li><b>Kesuburan (KSN):</b> 1 = rupa batang baik dan subur; 2 = rupa batang baik tetapi tidak subur; 3 = rosak, reput, patah.</li>
-        <li><b>Jenis RS:</b> Daftar Membanci Pemulihan 1982. Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
+        <li><b>Jenis RS:</b> Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
       <h2>3. Laporan Format 1 - 4</h2>
       <ul>${PF.FORMAT.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
       <h2>4. Penentuan rawatan silvikultur</h2>
-      <p>Mengikut carta aliran: bermula dengan pokok >45 cm status 1 (≥25 pokok/ha), kemudian >30-45 cm (≥32, termasuk setara >45 cm × 2), >15-30 cm (≥100, termasuk setara >30-45 cm × 3), >5-15 cm kesuburan 1 jenis RS (≥400, termasuk setara >15-30 cm × 4), anak pokok RS (≥50% petak berisi) dan anak benih RS (≥30% petak berisi). Jenis rawatan dan status kompartmen ditentukan oleh Jadual A, B atau C. Kiraan langkah disahkan dengan contoh interpretasi Kompartmen 3, HS Sg. Karang.</p>
+      <p>Mengikut carta aliran: bermula dengan pokok >45 cm status 1 (≥25 pokok/ha), kemudian >30-45 cm (≥32, termasuk setara >45 cm × 2), >15-30 cm (≥100, termasuk setara >30-45 cm × 3), >5-15 cm kesuburan 1 jenis RS (≥400, termasuk setara >15-30 cm × 4), anak pokok RS (≥50% petak berisi) dan anak benih RS (≥30% petak berisi). Jenis rawatan dan status kompartmen ditentukan oleh Jadual A, B atau C.</p>
     </div>`;
       return;
     }

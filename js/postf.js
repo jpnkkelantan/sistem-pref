@@ -64,7 +64,7 @@
     const add = (level, pi, ti, jenis, msg, kosong) => out.push({ level, pi, ti, jenis, msg, kosong: !!kosong, g: plots[pi] ? plots[pi].g : '', p: plots[pi] ? plots[pi].p : '' });
     const h = project.header || {};
     [['jabatan', 'Jabatan'], ['hsk', 'Hutan Simpan Kekal'], ['kompatmen', 'Kompartmen'], ['daerah', 'Daerah / Jajahan']].forEach(([k, n]) => {
-      if (!String(h[k] || '').trim() || /NEGERI\s*$/.test(String(h[k] || ''))) add('amaran', -1, -1, 'Maklumat kawasan', `${n} belum diisi (dicetak pada kepala laporan).`, true);
+      if (!String(h[k] || '').trim() || /NEGERI\s*$/.test(String(h[k] || ''))) add('amaran', -1, -1, 'Maklumat kawasan', `${n} belum diisi (dicetak pada Header laporan).`, true);
     });
     if (!(+h.keluasan > 0)) add('amaran', -1, -1, 'Maklumat kawasan', 'Keluasan kawasan (ha) belum diisi.', true);
     if (plots.length && !plots.some(pl => pl.pokok.some(t => !E.isEmptyTree(t)))) add('amaran', -1, -1, 'Petak', 'Belum ada pokok direkod dalam mana-mana petak.', true);

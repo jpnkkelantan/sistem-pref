@@ -286,8 +286,8 @@
       { go: 'data', ik: 'data', t: 'Kemasukan Data', d: isPF() ? 'Kad Inventori mengikut garisan & petak.' : 'Borang lapangan mengikut garisan & petak.', st: !proj ? '' : s.plots ? st('ok', s.plots + ' petak', 1) : st('bl', 'Belum ada data') },
       { go: 'semakan', ik: 'semakan', t: 'Semakan Data', d: 'Betulkan ralat kod, diameter dan urutan.', st: !proj || !s.plots ? '' : ral ? st('ra', '● ' + ral + ' ralat') : amr ? st('am', '● ' + amr + ' amaran') : st('ok', 'Tiada ralat', 1) },
       { go: isPF() ? 'laporanPf' : 'laporan', ik: 'laporan', t: isPF() ? 'Laporan Format 1 - 4' : 'Laporan Jadual 1 - 12', d: 'Jana, cetak / PDF atau eksport Excel.', st: !proj || !s.plots ? '' : ral ? st('bl', 'Betulkan ralat dahulu') : st('ok', 'Sedia dijana →') },
-      isPF() ? { go: 'rawatan', ik: 'sms', t: 'Rawatan Silvikultur', d: 'Carta aliran dan Jadual A, B, C.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
-        : { go: 'sms', ik: 'sms', t: 'Had Batas Tebangan', d: 'Bandingkan opsyen dan lihat cadangan.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
+      isPF() ? { go: 'rawatan', ik: 'rawatan', t: 'Rawatan Silvikultur', d: 'Carta aliran dan Jadual A, B, C.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
+        : { go: 'sms', ik: 'hadBatas', t: 'Had Batas Tebangan', d: 'Bandingkan opsyen dan lihat cadangan.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
     ];
     const avatar = nama => { const m = String(nama).match(/\d+/); return esc(m ? m[0].slice(0, 3) : String(nama).trim().slice(0, 2).toUpperCase() || '?'); };
     VIEW.innerHTML = `
@@ -301,7 +301,7 @@
       : `<h1 style="margin-bottom:6px">${isPF() ? 'Sistem Inventori Hutan Selepas Tebangan (Post-F)' : 'Sistem Inventori Hutan Sebelum Tebangan (Pre-F)'}</h1>
         <div class="makluman info" style="margin-top:12px">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}
       <div class="tajuk-seksyen"><h2>Aliran kerja</h2><span class="nota">${proj ? 'Klik langkah untuk terus ke halaman berkenaan' : 'Buka atau cipta projek untuk bermula'}</span></div>
-      <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikb">${IKON(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>
+      <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikw w-${l.ik}">${IKON_WARNA(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>
       <section class="kad projek-kad">
         <div class="kp"><h2>Projek</h2><span class="kiraan">${list.length}</span><div class="ruang"></div>
           <button class="btn teks" id="bContoh">Muat data contoh</button>

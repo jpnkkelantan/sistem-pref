@@ -263,8 +263,12 @@
   };
 
   /* ================================ UTAMA ============================== */
+  let semuaProjek = false;
   VIEWS.utama = function () {
-    const list = listProjects().filter(x => (x.jenis || 'pref') === modul);
+    // Senarai projek: projek dibuka dahulu, kemudian ikut tarikh dikemaskini terkini; 5 terkini sahaja kecuali "Lihat semua"
+    const masa = p => +new Date(p.kemaskini) || 0;
+    const list = listProjects().filter(x => (x.jenis || 'pref') === modul).sort((a, b) => (b.id === projId) - (a.id === projId) || masa(b) - masa(a));
+    const HAD = 5, papar = semuaProjek ? list : list.slice(0, HAD);
     const s = proj ? E.stats(proj) : null;
     const v = proj ? getValidasi() : [];
     const ral = v.filter(x => x.level === 'ralat').length;
@@ -305,8 +309,6 @@
       </section>${lejar}`
       : `<h1 style="margin-bottom:6px">${isPF() ? 'Sistem Inventori Hutan Selepas Tebangan (Post-F)' : 'Sistem Inventori Hutan Sebelum Tebangan (Pre-F)'}</h1>
         <div class="makluman info" style="margin-top:12px">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}
-      <div class="tajuk-seksyen"><h2>Aliran kerja</h2><span class="nota">${proj ? 'Klik langkah untuk terus ke halaman berkenaan' : 'Buka atau cipta projek untuk bermula'}</span></div>
-      <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikw w-${l.ik}">${IKON_WARNA(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>
       <section class="kad projek-kad">
         <div class="kp"><h2>Projek</h2><span class="kiraan">${list.length}</span><div class="ruang"></div>
           <button class="btn teks" id="bContoh">Muat data contoh</button>
@@ -314,13 +316,16 @@
           <button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua</button>
           <button class="btn utama" id="bBaru">+ Projek baharu</button></div>
         ${list.length ? `<div class="lebar"><table class="senarai-projek"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th class="tdk">Tindakan</th></tr></thead><tbody>
-          ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td><div class="nama"><b>${esc(p.nama)}</b>${p.id === projId ? '<span class="tag ok">Dibuka</span>' : ''}</div></td>
+          ${papar.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td><div class="nama"><b>${esc(p.nama)}</b>${p.id === projId ? '<span class="tag ok">Dibuka</span>' : ''}</div></td>
             <td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td><td>${tarikh(p.kemaskini)}</td>
             <td class="tdk"><button class="ib" data-buka="${p.id}" title="Buka" aria-label="Buka">${IKON('folder')}</button><button class="ib" data-salin="${p.id}" title="Salin" aria-label="Salin">${IKON('salin')}</button><button class="ib bahaya" data-padam="${p.id}" title="Padam" aria-label="Padam">${IKON('padam')}</button></td></tr>`).join('')}
-          </tbody></table></div>` : '<div class="kosong">Belum ada projek.</div>'}
+          </tbody></table></div>${list.length > HAD ? `<button class="lihat-semua" id="bSemuaProjek">${semuaProjek ? 'Tunjuk 5 terkini sahaja' : `Lihat semua projek (${list.length})`}</button>` : ''}` : '<div class="kosong">Belum ada projek.</div>'}
         <div class="kaki-nota">${IKON('info')}<div>Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</div></div>
-      </section>`;
+      </section>
+      <div class="tajuk-seksyen"><h2>Aliran kerja</h2><span class="nota">${proj ? 'Klik langkah untuk terus ke halaman berkenaan' : 'Buka atau cipta projek untuk bermula'}</span></div>
+      <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikw w-${l.ik}">${IKON_WARNA(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
+    const bSemua = $('#bSemuaProjek'); if (bSemua) bSemua.onclick = () => { semuaProjek = !semuaProjek; go('utama'); };
     $('#bBaru').onclick = newProjectDialog;
     $('#bBukaFail').onclick = openProjectFile;
     $('#bSandar').onclick = backupAllProjects;

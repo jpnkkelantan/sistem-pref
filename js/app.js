@@ -996,7 +996,7 @@
     }).join('');
     VIEW.innerHTML = `${sepandukData()}<div class="rw-kepala"><div><h1>Penentuan Rawatan Silvikultur</h1>
         <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran dan Jadual A, B, C.</p></div>
-        <div class="rw-meta"><span class="rw-cip"><b>${res.n}</b> petak inventori</span><span class="rw-cip">Jadual <b>${it.jadual}</b></span></div></div>
+        <div class="rw-meta"><span class="rw-cip"><b>${res.n}</b> petak inventori</span></div></div>
       <div class="kad"><h2>Langkah interpretasi</h2>
         <p class="nota" style="margin:0">Semakan mengikut carta aliran BAB 18. Langkah bertanda <b>PENENTU</b> memilih jadual rawatan.</p>
         <div class="bs"><div class="bs-kp"><div>Langkah</div><div>Kriteria</div><div class="n">Nilai</div><div class="n">Syarat</div><div class="c">Memenuhi?</div></div>${langkah}

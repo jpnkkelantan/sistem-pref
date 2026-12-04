@@ -1079,7 +1079,7 @@
         <span class="nota">${rows.length} dipaparkan</span><div class="ruang"></div>
         ${adm ? `<button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button>
         ${proj.customSpecies ? '<button class="btn kecil bahaya" id="bSpReset">Pulih senarai asal</button>' : ''}
-        <button class="btn kecil" id="bAdminKunci">Kunci semula</button>` : '<button class="btn kecil" id="bAdminBuka">Buka kunci (admin)</button>'}</div>
+        <button class="btn kecil" id="bAdminKunci">${IKON('bukaKunci')} Kunci semula</button>` : `<button class="btn kecil" id="bAdminBuka">${IKON('kunci')} Buka kunci (admin)</button>`}</div>
         ${adm ? '' : `<div class="makluman info" style="margin:0 0 10px">Senarai spesies dikunci. Hanya admin boleh menambah, mengubah atau memadam spesies${isPF() ? ' dan menukar jenis RS' : ''}.</div>`}
         ${isPF() ? `<p class="nota" style="margin-top:0">Lajur <b>RS</b>: jenis RS, digunakan untuk status CT/PCT, Format 1B, 4A dan 4B.${adm ? ` Klik kotak untuk menukar bagi projek ini. ${proj.rsKod ? '<button class="btn kecil bahaya" id="bRsReset">Pulih senarai RS asal</button>' : ''}` : ''}</p>` : ''}
         <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th>${isPF() ? '<th>RS</th>' : ''}<th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th>${adm ? '<th></th>' : ''}</tr></thead><tbody>
@@ -1168,8 +1168,8 @@
       <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F: petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha.
         ${adm ? '<b>Mod admin: perubahan hanya untuk projek ini dan disimpan dalam fail projek.</b>' : '<b>Nilai dikunci. Hanya admin boleh mengubah tetapan pengiraan.</b>'}</div>
       <div class="baris-btn" style="margin:0 0 14px">${adm
-        ? `<button class="btn utama" id="bTetSimpan">Simpan tetapan</button>${ubahSuai ? '<button class="btn bahaya" id="bTetPulih">Pulih nilai lalai</button>' : ''}<button class="btn" id="bAdminKunci">Kunci semula</button>`
-        : '<button class="btn" id="bAdminBuka">Buka kunci (admin)</button>'}</div>
+        ? `<button class="btn utama" id="bTetSimpan">Simpan tetapan</button>${ubahSuai ? '<button class="btn bahaya" id="bTetPulih">Pulih nilai lalai</button>' : ''}<button class="btn" id="bAdminKunci">${IKON('bukaKunci')} Kunci semula</button>`
+        : `<button class="btn" id="bAdminBuka">${IKON('kunci')} Buka kunci (admin)</button>`}</div>
       <div class="kad"><h2>Kelas diameter (Jadual 1 - 4)</h2>
         <div style="overflow-x:auto"><table class="t" id="tbKelas"><thead><tr><th>#</th><th>Had bawah (cm)</th><th>Had atas (cm)</th><th>Luas petak (ha)</th><th>Faktor bil. bersih</th><th>Faktor isipadu bersih</th><th>Pemberat setara</th><th>Bil. balak lalai</th></tr></thead><tbody>
         ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" data-kt="${KT[j]}" data-i="${i}" value="${v}" ${kunciAttr} style="width:90px"></td>`).join('')}</tr>`).join('')}

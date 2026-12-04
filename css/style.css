@@ -307,7 +307,9 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
 @media (max-width: 640px) {
   body { font-size: 15px; }
   h1 { font-size: 19px; }
-  .topbar .nama-sistem { display: none; }
+  .topbar { min-width: 0; }
+  .topbar .logo { min-width: 0; flex-shrink: 1; }
+  .topbar .nama-sistem { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .topbar .projek { font-size: 12px; }
   .topbar #btnSimpanFail { padding: 6px 10px; }
   .topbar #btnSimpanFail .teks { display: none; }

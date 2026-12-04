@@ -250,7 +250,6 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
 .senarai-projek tr.aktif td { background: #f5faf7; }
 .senarai-projek tr.aktif td:first-child { box-shadow: inset 3px 0 0 var(--hijau2); }
 .senarai-projek .nama { display: flex; align-items: center; gap: 10px; }
-.senarai-projek .av { width: 32px; height: 32px; flex: none; border-radius: 6px; background: var(--hijau-muda); color: var(--hijau); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
 .senarai-projek .tag { margin-left: 2px; }
 .ib { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 6px; border: 0; background: none; color: var(--kelabu); cursor: pointer; }
 .ib:hover { background: #eef2f0; color: var(--teks); }
@@ -273,7 +272,7 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
   .lejar .taburan { grid-column: 1 / -1; border-top: 1px solid #e3e8e5; }
   .projek-kad .kp .ruang { display: none; }
   .senarai-projek th, .senarai-projek td { padding: 8px 8px; }
-  .senarai-projek th:nth-child(4), .senarai-projek td:nth-child(4), .senarai-projek .av { display: none; }
+  .senarai-projek th:nth-child(4), .senarai-projek td:nth-child(4) { display: none; }
   .senarai-projek .nama { flex-wrap: wrap; gap: 4px 8px; }
   .ib { width: 34px; height: 34px; }
   .tajuk-seksyen { flex-direction: column; gap: 2px; }

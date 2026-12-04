@@ -289,7 +289,6 @@
       isPF() ? { go: 'rawatan', ik: 'rawatan', t: 'Rawatan Silvikultur', d: 'Carta aliran dan Jadual A, B, C.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
         : { go: 'sms', ik: 'hadBatas', t: 'Had Batas Tebangan', d: 'Bandingkan opsyen dan lihat cadangan.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
     ];
-    const avatar = nama => { const m = String(nama).match(/\d+/); return esc(m ? m[0].slice(0, 3) : String(nama).trim().slice(0, 2).toUpperCase() || '?'); };
     VIEW.innerHTML = `
       ${proj ? `<section class="daftar">
         <div class="kepala"><div class="kiri"><div class="organisasi">${esc(h.jabatan || 'JABATAN PERHUTANAN')}</div><div class="jenis">${isPF() ? 'Inventori Hutan Selepas Tebangan (Post-F)' : 'Inventori Hutan Sebelum Tebangan (Pre-F)'}</div></div>
@@ -309,7 +308,7 @@
           <button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua</button>
           <button class="btn utama" id="bBaru">+ Projek baharu</button></div>
         ${list.length ? `<div class="lebar"><table class="senarai-projek"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th class="tdk">Tindakan</th></tr></thead><tbody>
-          ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td><div class="nama"><span class="av">${avatar(p.nama)}</span><b>${esc(p.nama)}</b>${p.id === projId ? '<span class="tag ok">Dibuka</span>' : ''}</div></td>
+          ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td><div class="nama"><b>${esc(p.nama)}</b>${p.id === projId ? '<span class="tag ok">Dibuka</span>' : ''}</div></td>
             <td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td><td>${tarikh(p.kemaskini)}</td>
             <td class="tdk"><button class="ib" data-buka="${p.id}" title="Buka" aria-label="Buka">${IKON('folder')}</button><button class="ib" data-salin="${p.id}" title="Salin" aria-label="Salin">${IKON('salin')}</button><button class="ib bahaya" data-padam="${p.id}" title="Padam" aria-label="Padam">${IKON('padam')}</button></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="kosong">Belum ada projek.</div>'}

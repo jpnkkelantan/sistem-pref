@@ -351,7 +351,7 @@
           </tbody></table></div>${list.length > HAD ? `<button class="lihat-semua" id="bSemuaProjek">${semuaProjek ? 'Tunjuk 5 terkini sahaja' : `Lihat semua projek (${list.length})`}</button>` : ''}` : '<div class="kosong">Belum ada projek.</div>'}
         <div class="kaki-nota">${IKON('info')}<div>Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka${BOLEH_TULIS ? ' (di komputer, simpanan seterusnya dikemas kini dalam fail yang sama; Ctrl+Shift+S untuk simpan sebagai fail lain)' : ''}, atau <b>Sandaran semua</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</div></div>
       </section>
-      <div class="tajuk-seksyen"><h2>Aliran kerja</h2><span class="nota">${proj ? 'Klik langkah untuk terus ke halaman berkenaan' : 'Buka atau cipta projek untuk bermula'}</span></div>
+      <div class="tajuk-seksyen"><h2>Aliran kerja</h2>${proj ? '<span class="nota">Klik langkah untuk terus ke halaman berkenaan</span>' : ''}</div>
       <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikw w-${l.ik}">${IKON_WARNA(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     const bSemua = $('#bSemuaProjek'); if (bSemua) bSemua.onclick = () => { semuaProjek = !semuaProjek; go('utama'); };

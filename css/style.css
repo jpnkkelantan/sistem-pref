@@ -22,6 +22,7 @@ a { color: var(--biru); }
 .kop .kop-teks { flex: 1; min-width: 0; }
 .kop img { height: 72px; width: auto; max-width: 110px; object-fit: contain; }
 .topbar .projek { flex: 1; min-width: 0; font-size: 13px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar #btnSimpanFail[hidden] { display: none; }
 .topbar .status { font-size: 12px; opacity: .85; }
 .topbar button { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 .topbar button:hover { background: rgba(255,255,255,.24); }

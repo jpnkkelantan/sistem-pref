@@ -50,7 +50,7 @@
     $('#statusSimpan').textContent = 'Menyimpan…';
     validasi = null;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { saveTimer = null; saveNow(); updateBadge(); $('#namaProjek').textContent = projName(proj); }, 500);
+    saveTimer = setTimeout(() => { saveTimer = null; saveNow(); updateBadge(); setNama(projName(proj)); }, 500);
     if (rerenderBadge) updateBadge();
   }
   // Simpan segera perubahan yang masih menunggu (sebelum tukar projek / aplikasi ditutup)
@@ -62,7 +62,7 @@
     proj = normalise(JSON.parse(raw)); projId = id; st.plotIdx = 0; validasi = null; rebuildSI();
     setModul(jenisOf(proj), true);
     localStorage.setItem(lsLast(jenisOf(proj)), id);
-    $('#namaProjek').textContent = projName(proj);
+    setNama(projName(proj));
     updateBadge();
     return true;
   }
@@ -71,7 +71,7 @@
     proj = normalise(p); projId = uid(); st.plotIdx = 0; validasi = null; rebuildSI();
     setModul(jenisOf(proj), true);
     if (name && !proj.header.kompatmen) proj.header.kompatmen = name;
-    saveNow(); $('#namaProjek').textContent = projName(proj); updateBadge();
+    saveNow(); setNama(projName(proj)); updateBadge();
   }
   function normalise(p) {
     const base = E.newProject();
@@ -101,7 +101,7 @@
     document.title = m === 'postf' ? 'Sistem POST-F - Inventori Hutan Selepas Tebangan' : (m === 'pref' ? 'Sistem PRE-F - Inventori Hutan Sebelum Tebangan' : 'Sistem Pengurusan Hutan');
     if (tanpaBuka || !m) return;
     if (proj && jenisOf(proj) === m) return;
-    flushSave(); proj = null; projId = null; validasi = null; $('#namaProjek').textContent = '-'; $('#statusSimpan').textContent = '';
+    flushSave(); proj = null; projId = null; validasi = null; setNama('-'); $('#statusSimpan').textContent = '';
     const last = localStorage.getItem(lsLast(m));
     if (last && localStorage.getItem(LSP(last))) openProject(last);
     updateBadge();
@@ -210,6 +210,12 @@
 
   /* ------------------------------ NAVIGASI ----------------------------- */
   const VIEWS = {};
+  // Nama projek & butang Simpan Fail hanya dipaparkan apabila ada projek dibuka
+  function setNama(nama) {
+    const ada = !!(proj && modul);
+    $('#namaProjek').textContent = ada ? nama : '';
+    $('#btnSimpanFail').hidden = !ada;
+  }
   function go(v, opts) {
     if (!modul && v !== 'bantuan') v = 'kosong';
     if (!proj && v !== 'utama' && v !== 'bantuan' && v !== 'kosong') { toast('Sila buka atau cipta projek dahulu.'); v = 'utama'; }
@@ -219,6 +225,7 @@
     menu(false);
     VIEW.scrollTop = 0; window.scrollTo(0, 0);
     VIEWS[v]();
+    setNama(proj ? projName(proj) : '');
   }
   // Menu (butang menu) untuk skrin kecil (telefon / tablet)
   function menu(buka) { document.body.classList.toggle('menu-buka', buka === undefined ? !document.body.classList.contains('menu-buka') : buka); }
@@ -315,7 +322,7 @@
       if (!await confirmBox('Padam projek', `Padam projek <b>${esc(it ? it.nama : '')}</b> daripada komputer ini? Tindakan ini tidak boleh dibatalkan. Pastikan anda telah menyimpan fail sandaran jika perlu.`, 'Padam')) return;
       if (projId === b.dataset.padam) { clearTimeout(saveTimer); saveTimer = null; } else flushSave();
       localStorage.removeItem(LSP(b.dataset.padam)); writeIndex(listProjects().filter(x => x.id !== b.dataset.padam));
-      if (projId === b.dataset.padam) { proj = null; projId = null; $('#namaProjek').textContent = '-'; $('#statusSimpan').textContent = ''; updateBadge(); }
+      if (projId === b.dataset.padam) { proj = null; projId = null; setNama('-'); $('#statusSimpan').textContent = ''; updateBadge(); }
       go('utama');
     });
   };
@@ -488,7 +495,7 @@
     if (!h.ketuaPasukan && res.ketuaPasukan) h.ketuaPasukan = res.ketuaPasukan.toUpperCase();
     if (!h.tarikhInventori && res.tarikh) h.tarikhInventori = res.tarikh;
     if (!h.kompatmen && res.komp) h.kompatmen = 'KOMPARTMEN ' + res.komp;
-    st.plotIdx = 0; validasi = null; saveNow(); updateBadge(); $('#namaProjek').textContent = projName(proj);
+    st.plotIdx = 0; validasi = null; saveNow(); updateBadge(); setNama(projName(proj));
     toast(`Import kad banci selesai: ${res.plots.length} petak, ${nPokok} pokok.`);
     if (senyap && amaran.length) toast(amaran.length + ' amaran semasa import - lihat Semakan Data.', true);
     go('semakan');

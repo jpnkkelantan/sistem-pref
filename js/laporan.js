@@ -198,28 +198,29 @@
     return '';
   }
 
-  /* ---------------- Carta opsyen had tebangan (SVG) ---------------- */
-  function cartaOpsyen(res, S) {
+  /* ---------------- Matriks opsyen had batas tebangan ---------------- */
+  // Baris = had damar, lajur = had bukan damar. Setiap sel: isipadu bersih pengeluaran (m³/ha)
+  // dan pokok setara dirian tinggal (/ha) mengikut jadual kriteria (Jadual 3 atau 4).
+  function matriksOpsyen(res, S, sel) {
     const key = res.jadualKriteria; const o = res.options; if (!o.length) return '';
-    const W = 760, H = 340, L = 56, B = 40, T = 16, R = 16;
-    const maxX = Math.max(10, ...o.map(x => x.vol)) * 1.08, maxY = Math.max(S.kriteria.setaraMin * 1.3, ...o.map(x => x[key].t)) * 1.08;
-    const X = v => L + v / maxX * (W - L - R), Y = v => H - B - v / maxY * (H - B - T);
-    let g = '';
-    for (let i = 0; i <= 5; i++) {
-      const vx = maxX * i / 5, vy = maxY * i / 5;
-      g += `<line x1="${X(vx)}" y1="${T}" x2="${X(vx)}" y2="${H - B}" stroke="#eee"/><text x="${X(vx)}" y="${H - B + 16}" text-anchor="middle">${vx.toFixed(0)}</text>`;
-      g += `<line x1="${L}" y1="${Y(vy)}" x2="${W - R}" y2="${Y(vy)}" stroke="#eee"/><text x="${L - 6}" y="${Y(vy) + 4}" text-anchor="end">${vy.toFixed(0)}</text>`;
-    }
-    const ym = Y(S.kriteria.setaraMin);
-    g += `<line x1="${L}" y1="${ym}" x2="${W - R}" y2="${ym}" stroke="#b3261e" stroke-dasharray="5 4"/><text x="${W - R}" y="${ym - 5}" text-anchor="end" style="fill:#b3261e">Minimum ${S.kriteria.setaraMin} pokok setara/ha</text>`;
-    o.forEach(x => {
-      const c = x.cadangan ? '#e0a800' : (x.lulus ? '#2e7d55' : '#b9c4be');
-      g += `<circle cx="${X(x.vol)}" cy="${Y(x[key].t)}" r="${x.cadangan ? 8 : 5}" fill="${c}" stroke="#fff"><title>Damar +${x.ld} / Bukan damar +${x.lb}\nIsipadu bersih: ${f2(x.vol)} m³/ha\nSetara dirian tinggal: ${f2(x[key].t)} /ha\n${x.lulus ? 'Memenuhi kriteria' : x.sebab.join('\n')}</title></circle>`;
-      if (x.cadangan) g += `<text x="${X(x.vol) + 10}" y="${Y(x[key].t) - 8}" style="font-weight:700">+${x.ld}/+${x.lb}</text>`;
+    const lds = [...new Set(o.map(x => x.ld))].sort((p, q) => q - p);
+    const lbs = [...new Set(o.map(x => x.lb))].sort((p, q) => q - p);
+    const cari = (ld, lb) => o.find(x => x.ld === ld && x.lb === lb);
+    let h = `<div class="lebar"><table class="matriks"><thead>
+      <tr><th class="sudut" rowspan="2">Had damar<br>(cm)</th><th colspan="${lbs.length}">Had bukan damar (cm)</th></tr>
+      <tr>${lbs.map(lb => `<th>+${lb}</th>`).join('')}</tr></thead><tbody>`;
+    lds.forEach(ld => {
+      h += `<tr><th>+${ld}</th>`;
+      lbs.forEach(lb => {
+        const x = cari(ld, lb);
+        if (!x) { h += '<td class="tiada"></td>'; return; }
+        const kls = (x.cadangan ? 'cadangan' : (x.lulus ? 'lulus' : 'gagal')) + (sel && sel.ld === ld && sel.lb === lb ? ' dipilih' : '');
+        const tip = `Damar +${ld} / Bukan damar +${lb}&#10;Isipadu bersih: ${f2(x.vol)} m³/ha&#10;Pokok setara dirian tinggal: ${f2(x[key].t)} /ha&#10;${x.lulus ? 'Memenuhi kriteria' : x.sebab.map(esc).join('&#10;')}`;
+        h += `<td class="${kls}" data-ld="${ld}" data-lb="${lb}" title="${tip}">${x.cadangan ? '<span class="bintang">★</span>' : ''}<b>${f2(x.vol)}</b><small>${f2(x[key].t)}</small></td>`;
+      });
+      h += '</tr>';
     });
-    g += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Isipadu bersih pengeluaran (m³/ha)</text>`;
-    g += `<text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Pokok setara dirian tinggal (/ha)</text>`;
-    return `<svg class="carta" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+    return h + '</tbody></table></div>';
   }
 
   function generate(project, opts) {
@@ -270,5 +271,5 @@
     return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${body}</body></html>`;
   }
 
-  window.PrefReports = { JADUAL, generate, cartaOpsyen, tablesToCSV, toExcelHTML, jadualOpsyen };
+  window.PrefReports = { JADUAL, generate, matriksOpsyen, tablesToCSV, toExcelHTML, jadualOpsyen };
 })();

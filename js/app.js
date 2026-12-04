@@ -825,8 +825,10 @@
           ${sel && b && sel !== b ? `<p><button class="btn kecil" id="bBalikCadangan">Kembali ke cadangan (Damar +${b.ld} / Bukan +${b.lb})</button></p>` : ''}
           <p class="nota">Cadangan ini alat bantu sahaja; keputusan had tebangan tertakluk kepada garis panduan semasa dan kelulusan pihak berkuasa.</p>
         </div></div>
-      <div class="kad"><h2>Isipadu lawan dirian tinggal bagi setiap opsyen</h2>${R.cartaOpsyen(res, sett)}
-        <div class="nota">● hijau = memenuhi kriteria · ● kuning = cadangan · ● kelabu = tidak memenuhi. Halakan tetikus pada titik untuk butiran.</div></div>
+      <div class="kad"><h2>Matriks Opsyen Had Batas Tebangan</h2>
+        <p class="nota" style="margin-top:0">Setiap petak: <b>isipadu bersih pengeluaran (m³/ha)</b> dan, di bawahnya, pokok setara dirian tinggal (/ha) - ${key === 'j4' ? 'Jadual 4' : 'Jadual 3'}. Klik petak untuk melihat butiran opsyen.</p>
+        ${R.matriksOpsyen(res, sett, sel)}
+        <div class="matriks-petunjuk"><span class="kotak lulus"></span> Memenuhi kriteria <span class="kotak cadangan"></span> ★ Cadangan <span class="kotak gagal"></span> Tidak memenuhi (minimum ${sett.kriteria.setaraMin} pokok setara/ha dan kriteria lain) <span class="kotak dipilih"></span> Opsyen dipilih</div></div>
       <div id="smsJadual">${R.jadualOpsyen(ctx, res, { filter: st.lap.filter }, key === 'j4')}${R.jadualOpsyen(ctx, res, { filter: st.lap.filter }, key !== 'j4')}</div>`;
     const saveCr = () => {
       const s = proj.settings ? proj.settings : (proj.settings = {});
@@ -835,6 +837,7 @@
     };
     ['#kSetara', '#kJadual', '#kVolMin', '#kVolMaks', '#kDamar', '#kMinD', '#kMinB'].forEach(id => $(id).onchange = saveCr);
     $$('#smsJadual tbody tr', VIEW).forEach(tr => { tr.style.cursor = 'pointer'; tr.onclick = () => { const c = tr.children; st.smsPilih = [intv(c[0].textContent.replace('+', '')), intv(c[1].textContent.replace('+', ''))]; VIEWS.sms(); window.scrollTo(0, 0); VIEW.scrollTop = 0; }; });
+    $$('.matriks td[data-ld]', VIEW).forEach(td => td.onclick = () => { st.smsPilih = [+td.dataset.ld, +td.dataset.lb]; VIEWS.sms(); window.scrollTo(0, 0); VIEW.scrollTop = 0; });
     ikatSepanduk();
     const bb = $('#bBalikCadangan'); if (bb) bb.onclick = () => { st.smsPilih = null; VIEWS.sms(); };
   };

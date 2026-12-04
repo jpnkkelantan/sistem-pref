@@ -376,7 +376,7 @@ body.modul-tiada .sidebar .tab-modul { display: none; }
 .pm-teks small { font-size: 14px; color: var(--kelabu); }
 .pm-isi { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 18px; }
 .pm-isi span { font-size: 12px; background: #f1f4f2; border-radius: 999px; padding: 3px 10px; color: var(--kelabu); }
-.pm-kaki { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #e3e8e5; margin: 0 -22px; padding: 12px 22px; font-size: 12.5px; color: var(--kelabu); }
+.pm-kaki { align-self: stretch; margin-top: auto !important; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #e3e8e5; margin: 0 -22px; padding: 12px 22px; font-size: 12.5px; color: var(--kelabu); }
 .pm-buka { font-weight: 700; color: var(--hijau); font-size: 13.5px; } .m-postf .pm-buka { color: #16406e; }
 .pilih-modul:hover .pm-kaki { background: #f8faf9; }
 @media (max-width: 640px) { .pilih-grid { grid-template-columns: 1fr; } }

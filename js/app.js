@@ -984,13 +984,19 @@
     const PERINGKAT = { '2': '>45 cm', '3(b)': '>30-45 cm', '4(b)': '>15-30 cm', '5(b)': '>5-15 cm', '6(b)': 'Anak pokok RS', '7(b)': 'Anak benih RS' };
     const laluan = it.langkah.filter(l => PERINGKAT[l.no]).map(l => `<li><span class="rw-titik ${l.lulus ? 'lulus' : 'gagal'}">${l.lulus ? '✓' : '✕'}</span><span>${PERINGKAT[l.no]}</span><span class="ket">${f2(l.nilai)}${pct(l)} / ${l.piawai}${pct(l)}</span></li>`).join('')
       + `<li class="akhir"><span class="rw-titik akhir">→</span><span>Jadual ${it.jadual} - ${esc(it.rawatan)}</span><span></span></li>`;
-    const langkah = it.langkah.map((l, i) => {
-      const maks = Math.max(l.piawai * 1.5, l.nilai) || 1, isi = Math.min(100, l.nilai / maks * 100), had = l.piawai / maks * 100;
-      return `<div class="rw-langkah ${l.lulus ? 'ya' : 'tidak'}"><div class="rw-no">${i + 1}</div>
-        <div class="rw-teks"><span class="lbl">LANGKAH ${esc(l.no)}</span><b>${esc(l.teks)}</b><span class="src">${esc(l.rujuk)}</span></div>
-        <div class="rw-ukur"><div class="baris"><b>${f2(l.nilai)}${pct(l)}</b><span>syarat ${l.op} ${l.piawai}${l.unit === '%' ? '%' : ' pokok/ha'}</span></div>
-          <div class="rw-bar"><div class="isi" style="width:${isi.toFixed(1)}%"></div><div class="had" style="left:${had.toFixed(1)}%" title="Had piawai"></div></div></div>
-        <div class="rw-pil">${l.lulus ? '✓ Memenuhi' : '✕ Tidak memenuhi'}</div></div>`;
+    // Borang semakan: langkah penentu = langkah carta aliran utama terakhir yang dinilai (yang memilih jadual)
+    const utama = it.langkah.filter(l => PERINGKAT[l.no]), penentu = utama[utama.length - 1];
+    let seksyenJadual = false;
+    const langkah = it.langkah.map(l => {
+      let sek = '';
+      if (l.no === '6(b)') sek = '<div class="bs-seksyen">Pertumbuhan semula - anak pokok & anak benih</div>';
+      if (!PERINGKAT[l.no] && !seksyenJadual) { seksyenJadual = true; sek = `<div class="bs-seksyen">Jadual ${it.jadual} - kategori ${esc(it.kategori)}</div>`; }
+      const capai = l.op === '≥' && l.piawai ? `<small>${Math.round(l.nilai / l.piawai * 100)}% dicapai</small>` : '';
+      return `${sek}<div class="bs-br ${l === penentu ? 'penentu' : ''}"><div class="bs-lk">${esc(l.no)}</div>
+        <div class="bs-kr">${esc(l.teks)}<span>${esc(l.rujuk)}</span></div>
+        <div class="bs-n"><b>${f2(l.nilai)}${pct(l)}</b><small>${l.unit === '%' ? 'petak' : 'pokok/ha'}</small></div>
+        <div class="bs-n">${l.op} ${l.piawai}${pct(l)}${capai}</div>
+        <div class="bs-sk"><span class="${l.lulus ? 'on' : ''}"><i>${l.lulus ? '✓' : ''}</i>Ya</span><span class="${l.lulus ? '' : 'on'}"><i>${l.lulus ? '' : '✕'}</i>Tidak</span></div></div>`;
     }).join('');
     VIEW.innerHTML = `${sepandukData()}<div class="rw-kepala"><div><h1>Penentuan Rawatan Silvikultur</h1>
         <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran dan Jadual A, B, C.</p></div>
@@ -1003,8 +1009,10 @@
           <div class="rw-nota">Ditentukan oleh <b>Jadual ${it.jadual}</b> · kategori ${esc(it.kategori)}</div></div>
         <div class="rw-kanan"><div class="rw-overline">Laluan keputusan</div><ul class="rw-laluan">${laluan}</ul></div></div>
       <div class="kad"><h2>Langkah interpretasi</h2>
-        <p class="nota" style="margin:0 0 8px">Nilai sebenar berbanding syarat piawai. Garisan menegak pada bar = had piawai.</p>
-        <div>${langkah}</div>
+        <p class="nota" style="margin:0">Semakan mengikut carta aliran BAB 18. Langkah bertanda <b>PENENTU</b> memilih jadual rawatan.</p>
+        <div class="bs"><div class="bs-kp"><div>Langkah</div><div>Kriteria</div><div class="n">Nilai</div><div class="n">Syarat</div><div class="c">Memenuhi?</div></div>${langkah}
+          <div class="bs-hasil ${warna}"><div><div class="tk">Keputusan rawatan</div><div class="r">${esc(it.rawatan)}</div><div class="s">Status kompartmen: ${esc(it.status)}</div></div>
+          <div class="j"><span class="tk">Jadual</span><b>${it.jadual}</b></div></div></div>
         <p class="rw-kaki">Proses bermula dengan kelas kebesaran terbesar (>45 cm). Jika stok tidak mencukupi, kelas yang lebih kecil dinilai bersama stok setara kelas di atasnya (×2, ×3, ×4) sehingga keputusan diperoleh.</p></div>
       <div class="grid g2">
         <div class="kad"><h2>Piawai kecukupan stok</h2><table class="t"><thead><tr><th>Kategori</th><th>Kelas kebesaran</th><th>Kualiti dikehendaki</th><th class="n">Kandungan minimum</th></tr></thead><tbody>

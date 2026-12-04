@@ -269,10 +269,6 @@
     const kompNo = kompPenuh.replace(/^\s*KOMPARTMEN\s*/i, '') || kompPenuh;
     const tarikh = d => { const t = new Date(d); return isNaN(t) ? '-' : t.toLocaleDateString('ms-MY') + ' · ' + t.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' }); };
     const sel = (lbl, nilai) => `<div><div class="lbl">${lbl}</div><div class="nilai">${nilai || '<span class="nota">-</span>'}</div></div>`;
-    const cop = !proj || !s.plots ? '' : ral
-      ? `<button class="cop ralat" data-go="semakan" title="Lihat semakan"><b>SEMAKAN</b><span>${ral} RALAT · ${amr} AMARAN</span></button>`
-      : amr ? `<button class="cop amaran" data-go="semakan" title="Lihat semakan"><b>SEMAKAN</b><span>0 RALAT · ${amr} AMARAN</span></button>`
-      : `<button class="cop ok" data-go="semakan" title="Lihat semakan"><b>DISEMAK</b><span>TIADA RALAT</span></button>`;
     const jumPokok = s ? s.big + s.mid + s.small : 0;
     const pct = n => jumPokok ? Math.round(n / jumPokok * 100) : 0;
     const lejar = !proj ? '' : `<div class="lejar">
@@ -297,7 +293,6 @@
     VIEW.innerHTML = `
       ${proj ? `<section class="daftar">
         <div class="kepala"><div class="kiri"><div class="organisasi">${esc(h.jabatan || 'JABATAN PERHUTANAN')}</div><div class="jenis">${isPF() ? 'Inventori Hutan Selepas Tebangan (Post-F)' : 'Inventori Hutan Sebelum Tebangan (Pre-F)'}</div></div>
-          ${cop}
           <div class="nombor"><small>KOMPARTMEN</small><div class="no${kompNo.length > 8 ? ' panjang' : ''}" title="${esc(kompPenuh)}">${esc(kompNo)}</div></div></div>
         <div class="sel">
           ${sel('Hutan Simpan', esc(h.hsk))}${sel('Jajahan / Daerah', esc(h.daerah))}${sel('Keluasan', +h.keluasan ? f2(h.keluasan) + ' ha' : '')}${sel('Dikemaskini', tarikh(proj.dikemaskini))}

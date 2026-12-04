@@ -199,14 +199,6 @@ kbd { border: 1px solid #c5cec9; border-bottom-width: 2px; border-radius: 4px; p
 .daftar .sel .tindakan { display: flex; align-items: center; }
 .daftar .lbl, .lejar .lbl { font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; color: #7a8a81; text-transform: uppercase; }
 .daftar .nilai { font-size: 15px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-/* cop semakan */
-.cop { align-self: center; margin: 0 22px; transform: rotate(-6deg); border: 2.5px solid var(--kuning); color: var(--kuning); border-radius: 6px; padding: 4px 11px 3px; text-align: center; line-height: 1.15;
-       background: #fffaec; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px currentColor; cursor: pointer; font: inherit; transition: transform .15s; }
-.cop:hover { transform: rotate(-3deg) scale(1.04); }
-.cop b { display: block; font-size: 12px; letter-spacing: 1.6px; }
-.cop span { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; white-space: nowrap; }
-.cop.ok { border-color: var(--hijau2); color: var(--hijau2); background: #f0faf4; }
-.cop.ralat { border-color: var(--merah); color: var(--merah); background: #fff3f2; }
 /* lejar ringkasan */
 .lejar { display: grid; grid-template-columns: auto auto 1fr; background: #fff; border: 1px solid #c9d2cd; border-top: 0; border-radius: 0 0 4px 4px; margin-bottom: 22px; }
 .lejar .kira { padding: 12px 22px; border-right: 1px solid #e3e8e5; }
@@ -274,7 +266,6 @@ table.senarai-projek { width: 100%; border-collapse: collapse; }
   .daftar .kepala { flex-wrap: wrap; }
   .daftar .kepala .kiri { flex-basis: 100%; border-bottom: 1px solid #e3e8e5; }
   .daftar .nombor { flex: 1; border-left: 0; }
-  .cop { margin: 8px 16px; }
   .lejar { grid-template-columns: 1fr 1fr; }
   .lejar .taburan { grid-column: 1 / -1; border-top: 1px solid #e3e8e5; }
   .projek-kad .kp .ruang { display: none; }

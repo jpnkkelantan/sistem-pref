@@ -262,51 +262,64 @@
     const s = proj ? E.stats(proj) : null;
     const v = proj ? getValidasi() : [];
     const ral = v.filter(x => x.level === 'ralat').length;
+    const amr = v.length - ral;
+    const h = proj ? proj.header : {};
+    // Kepala "Daftar Kompartmen": nombor kompartmen dipaparkan dalam petak sendiri
+    const kompPenuh = proj ? projName(proj) : '';
+    const kompNo = kompPenuh.replace(/^\s*KOMPARTMEN\s*/i, '') || kompPenuh;
+    const tarikh = d => { const t = new Date(d); return isNaN(t) ? '-' : t.toLocaleDateString('ms-MY') + ' · ' + t.toLocaleTimeString('ms-MY', { hour: 'numeric', minute: '2-digit' }); };
+    const sel = (lbl, nilai) => `<div><div class="lbl">${lbl}</div><div class="nilai">${nilai || '<span class="nota">-</span>'}</div></div>`;
+    const cop = !proj || !s.plots ? '' : ral
+      ? `<button class="cop ralat" data-go="semakan" title="Lihat semakan"><b>SEMAKAN</b><span>${ral} RALAT · ${amr} AMARAN</span></button>`
+      : amr ? `<button class="cop amaran" data-go="semakan" title="Lihat semakan"><b>SEMAKAN</b><span>0 RALAT · ${amr} AMARAN</span></button>`
+      : `<button class="cop ok" data-go="semakan" title="Lihat semakan"><b>DISEMAK</b><span>TIADA RALAT</span></button>`;
+    const jumPokok = s ? s.big + s.mid + s.small : 0;
+    const pct = n => jumPokok ? Math.round(n / jumPokok * 100) : 0;
+    const lejar = !proj ? '' : `<div class="lejar">
+        <div class="kira"><div class="lbl">Petak</div><div class="angka">${s.plots}</div></div>
+        <div class="kira"><div class="lbl">Garisan</div><div class="angka">${s.garisan}</div></div>
+        <div class="taburan"><div class="tj"><div class="lbl">Taburan pokok mengikut julat diameter</div><span>${jumPokok ? `Jumlah ${jumPokok} pokok` : 'Belum ada data pokok'}</span></div>
+          <div class="palang">${jumPokok ? `<i class="p1" style="width:${s.big / jumPokok * 100}%"></i><i class="p2" style="width:${s.mid / jumPokok * 100}%"></i><i class="p3" style="width:${s.small / jumPokok * 100}%"></i>` : ''}</div>
+          <div class="petunjuk"><div><i class="p1"></i>≥ 30 cm <b>${s.big}</b> <em>${pct(s.big)}%</em></div><div><i class="p2"></i>15 - 30 cm <b>${s.mid}</b> <em>${pct(s.mid)}%</em></div><div><i class="p3"></i>5 - 15 cm <b>${s.small}</b> <em>${pct(s.small)}%</em></div></div></div></div>`;
+    // Aliran kerja: kad langkah boleh klik dengan status; langkah seterusnya diserlahkan
+    const kawasanLengkap = proj && h.jabatan && h.kompatmen && +h.keluasan > 0;
+    const seterus = !proj ? 0 : !kawasanLengkap ? 1 : !s.plots ? 2 : ral ? 3 : 4;
+    const st = (cls, teks, tanda) => `<span class="st ${cls}">${tanda ? IKON('tanda') : ''}${teks}</span>`;
+    const langkah = [
+      { go: 'kawasan', ik: 'kawasan', t: 'Maklumat Kawasan', d: 'Tajuk laporan dan keluasan.', st: !proj ? '' : kawasanLengkap ? st('ok', 'Lengkap', 1) : st('am', 'Belum lengkap') },
+      { go: 'data', ik: 'data', t: 'Kemasukan Data', d: isPF() ? 'Kad Inventori mengikut garisan & petak.' : 'Borang lapangan mengikut garisan & petak.', st: !proj ? '' : s.plots ? st('ok', s.plots + ' petak', 1) : st('bl', 'Belum ada data') },
+      { go: 'semakan', ik: 'semakan', t: 'Semakan Data', d: 'Betulkan ralat kod, diameter dan urutan.', st: !proj || !s.plots ? '' : ral ? st('ra', '● ' + ral + ' ralat') : amr ? st('am', '● ' + amr + ' amaran') : st('ok', 'Tiada ralat', 1) },
+      { go: isPF() ? 'laporanPf' : 'laporan', ik: 'laporan', t: isPF() ? 'Laporan Format 1 - 4' : 'Laporan Jadual 1 - 12', d: 'Jana, cetak / PDF atau eksport Excel.', st: !proj || !s.plots ? '' : ral ? st('bl', 'Betulkan ralat dahulu') : st('ok', 'Sedia dijana →') },
+      isPF() ? { go: 'rawatan', ik: 'sms', t: 'Rawatan Silvikultur', d: 'Carta aliran dan Jadual A, B, C.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
+        : { go: 'sms', ik: 'sms', t: 'Had Batas Tebangan', d: 'Bandingkan opsyen dan lihat cadangan.', st: !proj || !s.plots ? '' : st('bl', 'Selepas laporan') }
+    ];
+    const avatar = nama => { const m = String(nama).match(/\d+/); return esc(m ? m[0].slice(0, 3) : String(nama).trim().slice(0, 2).toUpperCase() || '?'); };
     VIEW.innerHTML = `
-      <h1 style="margin-bottom:18px">${isPF() ? 'Sistem Inventori Hutan Selepas Tebangan (Post-F)' : 'Sistem Inventori Hutan Sebelum Tebangan (Pre-F)'}</h1>
-      ${proj ? `
-      <div class="kad"><div class="baris-btn"><div><h2 style="margin:0">${esc(projName(proj))}</h2>
-        <div class="nota">${esc(proj.header.jabatan)} · ${proj.header.hsk ? esc(proj.header.hsk) + ' · ' : ''}${esc(proj.header.daerah)} · ${f2(proj.header.keluasan)} ha · dikemaskini ${new Date(proj.dikemaskini).toLocaleString('ms-MY')}</div></div>
-        <div class="ruang"></div><button class="btn" data-go="kawasan">Edit maklumat kawasan</button></div></div>
-      <div class="grid g5" style="margin-bottom:16px">
-        <div class="stat"><div class="n">${s.plots}</div><div class="l">Petak inventori</div></div>
-        <div class="stat"><div class="n">${s.garisan}</div><div class="l">Garisan</div></div>
-        <div class="stat"><div class="n">${s.big}</div><div class="l">Pokok ≥ 30 cm</div></div>
-        <div class="stat"><div class="n">${s.mid}</div><div class="l">Pokok 15 - 30 cm</div></div>
-        <div class="stat"><div class="n">${s.small}</div><div class="l">Pokok 5 - 15 cm</div></div>
-      </div>
-      ${v.length ? `<div class="makluman ${ral ? 'ralat' : 'amaran'}">Semakan data: <b>${ral}</b> ralat dan <b>${v.length - ral}</b> amaran. <a href="#" data-go="semakan">Lihat semakan →</a></div>` : (s.plots ? '<div class="makluman ok">Semakan data: tiada ralat dikesan.</div>' : '')}
-      <div class="grid g4" style="margin-bottom:16px">
-        <button class="btn" data-go="data">${IKON('data')} Masukkan / edit data</button>
-        <button class="btn" data-go="semakan">${IKON('semakan')} Semak data</button>
-        ${isPF() ? `<button class="btn utama" data-go="laporanPf">${IKON('laporan')} Laporan Format 1 - 4</button>
-        <button class="btn" data-go="rawatan">${IKON('sms')} Rawatan Silvikultur</button>` : `<button class="btn utama" data-go="laporan">${IKON('laporan')} Jana laporan</button>
-        <button class="btn" data-go="sms">${IKON('sms')} Had Batas Tebangan</button>`}
-      </div>` : `<div class="makluman info">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}
-      <div class="kad"><div class="baris-btn" style="margin-bottom:10px"><h2 style="margin:0">Projek</h2><div class="ruang"></div>
-        <button class="btn utama" id="bBaru">+ Projek baharu</button>
-        <button class="btn" id="bBukaFail">Import fail</button><button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua projek</button><button class="btn" id="bContoh">Muat data contoh</button></div>
-        ${list.length ? `<div class="lebar"><table class="t"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th></th></tr></thead><tbody>
-          ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td>${p.id === projId ? '<span class="tag ok">dibuka</span> ' : ''}<b>${esc(p.nama)}</b></td><td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td>
-            <td>${new Date(p.kemaskini).toLocaleString('ms-MY')}</td><td style="text-align:right;white-space:nowrap">
-            <button class="btn kecil" data-buka="${p.id}">Buka</button> <button class="btn kecil" data-salin="${p.id}">Salin</button> <button class="btn kecil bahaya" data-padam="${p.id}">Padam</button></td></tr>`).join('')}
+      ${proj ? `<section class="daftar">
+        <div class="kepala"><div class="kiri"><div class="organisasi">${esc(h.jabatan || 'JABATAN PERHUTANAN')}</div><div class="jenis">${isPF() ? 'Inventori Hutan Selepas Tebangan (Post-F)' : 'Inventori Hutan Sebelum Tebangan (Pre-F)'}</div></div>
+          ${cop}
+          <div class="nombor"><small>KOMPARTMEN</small><div class="no${kompNo.length > 8 ? ' panjang' : ''}" title="${esc(kompPenuh)}">${esc(kompNo)}</div></div></div>
+        <div class="sel">
+          ${sel('Hutan Simpan', esc(h.hsk))}${sel('Jajahan / Daerah', esc(h.daerah))}${sel('Keluasan', +h.keluasan ? f2(h.keluasan) + ' ha' : '')}${sel('Dikemaskini', tarikh(proj.dikemaskini))}
+          <div class="tindakan"><button class="btn" data-go="kawasan">${IKON('sunting')} Sunting</button></div></div>
+      </section>${lejar}`
+      : `<h1 style="margin-bottom:6px">${isPF() ? 'Sistem Inventori Hutan Selepas Tebangan (Post-F)' : 'Sistem Inventori Hutan Sebelum Tebangan (Pre-F)'}</h1>
+        <div class="makluman info" style="margin-top:12px">Tiada projek dibuka. ${isPF() ? 'Cipta projek baharu atau import fail projek.' : 'Cipta projek baharu (fail kad banci Excel boleh dipilih terus semasa mencipta projek), atau import fail projek.'}</div>`}
+      <div class="tajuk-seksyen"><h2>Aliran kerja</h2><span class="nota">${proj ? 'Klik langkah untuk terus ke halaman berkenaan' : 'Buka atau cipta projek untuk bermula'}</span></div>
+      <div class="langkah">${langkah.map((l, i) => `<button class="lk${seterus === i + 1 ? ' seterus' : ''}" data-go="${l.go}"><span class="no">${i + 1}</span><span class="ikb">${IKON(l.ik)}</span><b>${l.t}</b><small>${l.d}</small>${l.st}</button>`).join('')}</div>
+      <section class="kad projek-kad">
+        <div class="kp"><h2>Projek</h2><span class="kiraan">${list.length}</span><div class="ruang"></div>
+          <button class="btn teks" id="bContoh">Muat data contoh</button>
+          <button class="btn" id="bBukaFail">${IKON('importFail')} Import fail</button>
+          <button class="btn" id="bSandar" ${list.length ? '' : 'disabled'}>${IKON('simpan')} Sandaran semua</button>
+          <button class="btn utama" id="bBaru">+ Projek baharu</button></div>
+        ${list.length ? `<div class="lebar"><table class="senarai-projek"><thead><tr><th>Nama projek</th><th class="n">Petak</th><th class="n">Pokok</th><th>Dikemaskini</th><th class="tdk">Tindakan</th></tr></thead><tbody>
+          ${list.map(p => `<tr class="${p.id === projId ? 'aktif' : ''}"><td><div class="nama"><span class="av">${avatar(p.nama)}</span><b>${esc(p.nama)}</b>${p.id === projId ? '<span class="tag ok">Dibuka</span>' : ''}</div></td>
+            <td class="n">${p.petak || 0}</td><td class="n">${p.pokok || 0}</td><td>${tarikh(p.kemaskini)}</td>
+            <td class="tdk"><button class="ib" data-buka="${p.id}" title="Buka" aria-label="Buka">${IKON('folder')}</button><button class="ib" data-salin="${p.id}" title="Salin" aria-label="Salin">${IKON('salin')}</button><button class="ib bahaya" data-padam="${p.id}" title="Padam" aria-label="Padam">${IKON('padam')}</button></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="kosong">Belum ada projek.</div>'}
-        <p class="nota" style="margin-top:10px">Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua projek</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</p>
-      </div>
-      <div class="kad"><h2>Aliran kerja</h2>
-        ${isPF() ? `<ol style="margin:0;padding-left:20px;line-height:1.9">
-          <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak.</li>
-          <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, status, unggul, kesuburan dan urutan garisan/petak.</li>
-          <li><b>Laporan Format 1 - 4</b> - jana Format 1A - 4D, cetak / simpan PDF, atau eksport ke Excel.</li>
-          <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran dan Jadual A, B, C.</li>
-        </ol>` : `<ol style="margin:0;padding-left:20px;line-height:1.9">
-          <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan data borang lapangan mengikut garisan & petak.</li>
-          <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, kod kualiti, urutan garisan/petak.</li>
-          <li><b>Laporan</b> - jana Jadual 1 - 12, cetak / simpan PDF, atau eksport ke Excel.</li>
-          <li><b>Had Batas Tebangan (SMS)</b> - bandingkan opsyen had batas tebangan dan lihat cadangan berdasarkan kriteria.</li>
-        </ol>`}</div>`;
+        <div class="kaki-nota">${IKON('info')}<div>Projek disimpan automatik dalam storan pelayar pada peranti ini. Gunakan <b>Simpan Fail</b> (Ctrl+S) untuk menyimpan salinan projek yang dibuka, atau <b>Sandaran semua</b> untuk menyimpan semua projek dalam satu fail. Kedua-duanya boleh dibuka semula melalui <b>Import fail</b>, termasuk di peranti lain.</div></div>
+      </section>`;
     $$('[data-go]', VIEW).forEach(b => b.addEventListener('click', e => { e.preventDefault(); go(b.dataset.go); }));
     $('#bBaru').onclick = newProjectDialog;
     $('#bBukaFail').onclick = openProjectFile;

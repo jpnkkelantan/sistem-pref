@@ -1262,6 +1262,8 @@
       <ul>${PF.FORMAT.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
       <h2>4. Penentuan rawatan silvikultur</h2>
       <p>Mengikut carta aliran: bermula dengan pokok >45 cm status 1 (≥25 pokok/ha), kemudian >30-45 cm (≥32, termasuk setara >45 cm × 2), >15-30 cm (≥100, termasuk setara >30-45 cm × 3), >5-15 cm kesuburan 1 jenis RS (≥400, termasuk setara >15-30 cm × 4), anak pokok RS (≥50% petak berisi) dan anak benih RS (≥30% petak berisi). Jenis rawatan dan status kompartmen ditentukan oleh Jadual A, B atau C.</p>
+      <h2>5. Kad banci (Excel)</h2>
+      <p>Kad Inventori Hutan Selepas Tebangan yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. ${TEMPLAT_PF}.</p>
     </div>`;
       return;
     }

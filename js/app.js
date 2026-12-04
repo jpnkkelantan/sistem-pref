@@ -1143,7 +1143,6 @@
     if (isPF()) {
       const P = PF.PIAWAI, Lh = PF.LUAS;
       VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
-        <div class="makluman info"><b>Nilai dikunci dan tidak boleh diubah.</b></div>
         <div class="grid g2"><div class="kad"><h2>Saiz petak inventori</h2><table class="t"><thead><tr><th>Petak</th><th>Ukuran</th><th class="n">Keluasan (ha)</th><th>Yang dibanci</th></tr></thead><tbody>
           <tr><td>Utama</td><td>50 m × 20 m</td><td class="n">${Lh.utama}</td><td>Pokok >30 cm, pepanjat, bertam, buluh, palma, resam, halia, pisang</td></tr>
           <tr><td>Kedua</td><td>25 m × 20 m</td><td class="n">${Lh.kedua}</td><td>Pokok >15-30 cm dan pepanjatnya</td></tr>

@@ -282,3 +282,8 @@ body.modul-tiada .sidebar a:not([data-v="pilih"]), body.modul-tiada .sidebar .se
 .langkah-rawatan .ya .tanda { color: var(--hijau); } .langkah-rawatan .tidak .tanda { color: var(--merah); }
 table.r tr.lulus td { background: #eef7f1; }
 @media (max-width: 700px) { .langkah-rawatan .langkah { grid-template-columns: 1fr auto; } .langkah-rawatan .no { grid-column: 1 / -1; } }
+/* Tab pilihan modul di bawah "Sistem Pengurusan Hutan" */
+.sidebar .tab-modul { display: flex; gap: 4px; margin: 6px 4px 2px; padding: 3px; background: rgba(0,0,0,.22); border-radius: 8px; }
+.sidebar .tab-modul button { flex: 1; border: 0; background: transparent; color: #b9d0ea; font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 0; border-radius: 6px; cursor: pointer; }
+.sidebar .tab-modul button:hover { color: #fff; background: rgba(255,255,255,.08); }
+.sidebar .tab-modul button.aktif { background: #fff; color: #16406e; box-shadow: 0 1px 3px rgba(0,0,0,.25); }

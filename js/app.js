@@ -96,6 +96,7 @@
     modul = m;
     document.body.classList.toggle('modul-postf', m === 'postf');
     document.body.classList.toggle('modul-tiada', !m);
+    $$('[data-tab-modul]').forEach(b => b.classList.toggle('aktif', b.dataset.tabModul === m));
     $('.nama-sistem').textContent = m ? NAMA_MODUL[m] : 'Sistem Pengurusan Hutan';
     document.title = m === 'postf' ? 'Sistem POST-F - Inventori Hutan Selepas Tebangan' : (m === 'pref' ? 'Sistem PRE-F - Inventori Hutan Sebelum Tebangan' : 'Sistem Pengurusan Hutan');
     if (tanpaBuka || !m) return;
@@ -200,7 +201,11 @@
   function menu(buka) { document.body.classList.toggle('menu-buka', buka === undefined ? !document.body.classList.contains('menu-buka') : buka); }
   $('#btnMenu').addEventListener('click', () => menu());
   $('#latarMenu').addEventListener('click', () => menu(false));
-  $('#sidebar').addEventListener('click', e => { const a = e.target.closest('a[data-v]'); if (a) go(a.dataset.v); });
+  $('#sidebar').addEventListener('click', e => {
+    const t = e.target.closest('[data-tab-modul]');
+    if (t) { if (t.dataset.tabModul !== modul) { setModul(t.dataset.tabModul); go('utama'); } else if (view === 'pilih') go('utama'); return; }
+    const a = e.target.closest('a[data-v]'); if (a) go(a.dataset.v);
+  });
   $('#btnSimpanFail').addEventListener('click', () => { if (!proj) { toast('Tiada projek dibuka.'); return; } saveProjectFile(); });
   // Buang baris pokok yang langsung tidak diisi
   function cleanEmptyTrees(pi) {

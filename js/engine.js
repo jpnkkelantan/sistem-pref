@@ -87,11 +87,19 @@
   const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
   const int = v => { const n = parseInt(v, 10); return isFinite(n) ? n : 0; };
 
-  // Tetapan pengiraan dikunci kepada nilai lalai yang telah disahkan (sama untuk semua projek).
-  // Hanya kriteria cadangan had tebangan (halaman SMS) diambil daripada projek.
+  // Tetapan pengiraan menggunakan nilai lalai yang telah disahkan. Kriteria cadangan had tebangan (halaman SMS)
+  // diambil daripada projek. Nilai lain hanya boleh diubah oleh admin (disimpan dalam s.nilai bagi projek itu);
+  // nilai yang tidak sepadan bentuknya dengan nilai lalai diabaikan.
+  const KUNCI_UBAH = Object.keys(DEFAULT_SETTINGS).filter(k => k !== 'kriteria' && k !== 'turutanKodLama');
+  function bentukSama(a, b) {
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => bentukSama(x, b[i]));
+    if (typeof a === 'number') return typeof b === 'number' && isFinite(b);
+    return typeof a === typeof b;
+  }
   function mergeSettings(s) {
     const out = clone(DEFAULT_SETTINGS);
     if (s && s.kriteria) out.kriteria = Object.assign(out.kriteria, s.kriteria);
+    if (s && s.nilai) KUNCI_UBAH.forEach(k => { if (k in s.nilai && bentukSama(DEFAULT_SETTINGS[k], s.nilai[k])) out[k] = clone(s.nilai[k]); });
     return out;
   }
 
@@ -559,7 +567,7 @@
 
   const api = {
     DEFAULT_SETTINGS, ROWSETS, ROTAN, BULUH, ANAK_BENIH, RESAM, KOD_KUALITI, KOD_SUBUR, KOD_PEPANJAT, DATA,
-    mergeSettings, buildSpeciesIndex, speciesIndexes, emptyPlot, emptyTree, newProject,
+    mergeSettings, KUNCI_UBAH, buildSpeciesIndex, speciesIndexes, emptyPlot, emptyTree, newProject,
     parseLegacyLine, parseLegacyFile, parseLegacyHeader, exportLegacyHeader, exportLegacyFile, filterPlots,
     classOf, BA, treeVolume, context, computeStand, rowsFor, cumulative, computeCuttingOptions, computeClimbers,
     computeLogs, computeUnderstorey, validate, compareFiles, fieldName, stats, fmt, treeCategory, treeSlot, isSubB, abRows, isEmptyTree, LEGACY_LEN

@@ -154,6 +154,29 @@
     });
   }
   const confirmBox = (title, msg, okLabel) => modal(title, `<p>${msg}</p>`, [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: okLabel || 'Ya', cls: 'utama' }]).then(r => r.id === 'ok');
+  /* Kunci admin bagi suntingan Senarai Spesies. Kod sumber terbuka, jadi hanya cincangan PBKDF2 kata laluan disimpan.
+     Kod baharu dijana dengan halaman "Jana kata laluan admin" (ulang, garam, hash). */
+  const ADMIN = { ulang: 310000, garam: '1115ea2d33775066545e4704b221a706', hash: '92d56c2902c2dfb3149ea96225100d85d6a98a0483ca14f75673626f040c9b38' };
+  const SS_ADMIN = 'pref2026.admin';
+  const isAdmin = () => sessionStorage.getItem(SS_ADMIN) === ADMIN.hash;
+  async function semakKataLaluan(kl) {
+    const u8 = h => new Uint8Array((h.match(/../g) || []).map(x => parseInt(x, 16)));
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(kl), 'PBKDF2', false, ['deriveBits']);
+    const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: u8(ADMIN.garam), iterations: ADMIN.ulang }, k, 256);
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === ADMIN.hash;
+  }
+  let gagalAdmin = 0;
+  async function bukaAdmin() {
+    if (!(window.crypto && crypto.subtle)) { toast('Pelayar ini tidak menyokong log masuk admin.', true); return false; }
+    const p = modal('Log masuk admin', '<p>Masukkan kata laluan admin untuk mengubah Senarai Spesies.</p><label class="f">Kata laluan</label><input type="password" name="kl" autocomplete="current-password">',
+      [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Buka kunci', cls: 'utama' }]);
+    const inp = $('.modal-latar input[name="kl"]');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('.modal-latar [data-b="ok"]').click(); } });
+    const r = await p; if (r.id !== 'ok' || !r.data.kl) return false;
+    if (gagalAdmin >= 3) await new Promise(res => setTimeout(res, 2000 * (gagalAdmin - 2)));   // perlahankan cubaan berulang
+    if (await semakKataLaluan(r.data.kl)) { gagalAdmin = 0; sessionStorage.setItem(SS_ADMIN, ADMIN.hash); toast('Kunci dibuka. Mod admin aktif sehingga sistem ditutup.'); return true; }
+    gagalAdmin++; toast('Kata laluan salah.', true); return false;
+  }
   function download(name, content, type) {
     const blob = content instanceof Blob ? content : new Blob([content], { type: type || 'text/plain;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -1048,23 +1071,30 @@
     const q = st.spCari.trim().toLowerCase(), kq = st.spKump;
     const rows = SI.species.filter(s => (!q || String(s.k).startsWith(q) || (SI.names[s.n] || '').toLowerCase().indexOf(q) >= 0) && (!kq || (kq === 'guna' ? used.has(s.k) : String(s.g) === kq)));
     const pas = { 12: 'Berpasaran penuh', 13: 'Separuh berpasaran', 14: 'Pelbagai' };
+    const adm = isAdmin();
     VIEW.innerHTML = `<h1>Senarai Spesies</h1><p class="sub">${SI.species.length} spesies. ${proj.customSpecies ? '<span class="tag amaran">Senarai telah diubah suai untuk projek ini</span>' : '<span class="tag ok">Senarai asal JPSM</span>'}</p>
       <div class="kad"><div class="baris-btn" style="margin-bottom:10px">
         <input type="text" id="spCari" placeholder="Cari kod atau nama…" value="${esc(st.spCari)}" style="max-width:260px">
         <select id="spKump" style="max-width:220px"><option value="">Semua kumpulan</option><option value="guna" ${kq === 'guna' ? 'selected' : ''}>Digunakan dalam data</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(g => `<option value="${g}" ${kq === String(g) ? 'selected' : ''}>Kumpulan ${g}</option>`).join('')}</select>
         <span class="nota">${rows.length} dipaparkan</span><div class="ruang"></div>
-        <button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button>
-        ${proj.customSpecies ? '<button class="btn kecil bahaya" id="bSpReset">Pulih senarai asal</button>' : ''}</div>
-        ${isPF() ? `<p class="nota" style="margin-top:0">Lajur <b>RS</b>: jenis dalam Daftar Membanci Pemulihan 1982, digunakan untuk status CT/PCT, Format 1B, 4A dan 4B. Klik kotak untuk menukar bagi projek ini. ${proj.rsKod ? '<button class="btn kecil bahaya" id="bRsReset">Pulih senarai RS asal</button>' : ''}</p>` : ''}
-        <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th>${isPF() ? '<th>RS</th>' : ''}<th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th><th></th></tr></thead><tbody>
-        ${rows.map(s => `<tr><td class="n"><b>${s.k}</b></td><td>${esc(SI.names[s.n])}</td>${isPF() ? `<td><input type="checkbox" data-rs="${s.k}" ${PF.rsSet(proj).has(s.k) ? 'checked' : ''}></td>` : ''}<td class="n">${s.g}</td><td>${s.d === 10 ? '<span class="tag ok">Dipterokap</span>' : '<span class="tag">Bukan dipterokap</span>'}</td>
-          <td>${pas[s.p] || s.p}</td><td class="nota">${esc((SI.names[s.s] || '').replace(/^JUMLAH\s+/, ''))}</td><td class="n">${used.get(s.k) || ''}</td><td><button class="btn kecil" data-sp="${s.k}">Edit</button></td></tr>`).join('')}
+        ${adm ? `<button class="btn kecil utama" id="bSpBaru">+ Spesies baharu</button>
+        ${proj.customSpecies ? '<button class="btn kecil bahaya" id="bSpReset">Pulih senarai asal</button>' : ''}
+        <button class="btn kecil" id="bAdminKunci">Kunci semula</button>` : '<button class="btn kecil" id="bAdminBuka">Buka kunci (admin)</button>'}</div>
+        ${adm ? '' : `<div class="makluman info" style="margin:0 0 10px">Senarai spesies dikunci. Hanya admin boleh menambah, mengubah atau memadam spesies${isPF() ? ' dan menukar jenis RS' : ''}.</div>`}
+        ${isPF() ? `<p class="nota" style="margin-top:0">Lajur <b>RS</b>: jenis RS, digunakan untuk status CT/PCT, Format 1B, 4A dan 4B.${adm ? ` Klik kotak untuk menukar bagi projek ini. ${proj.rsKod ? '<button class="btn kecil bahaya" id="bRsReset">Pulih senarai RS asal</button>' : ''}` : ''}</p>` : ''}
+        <div class="skrol"><table class="t"><thead><tr><th class="n">Kod</th><th>Nama</th>${isPF() ? '<th>RS</th>' : ''}<th class="n">Kumpulan</th><th>Kaum</th><th>Pasaran</th><th>Sub-kumpulan</th><th class="n">Dalam data</th>${adm ? '<th></th>' : ''}</tr></thead><tbody>
+        ${rows.map(s => `<tr><td class="n"><b>${s.k}</b></td><td>${esc(SI.names[s.n])}</td>${isPF() ? `<td><input type="checkbox" data-rs="${s.k}" ${PF.rsSet(proj).has(s.k) ? 'checked' : ''} ${adm ? '' : 'disabled'}></td>` : ''}<td class="n">${s.g}</td><td>${s.d === 10 ? '<span class="tag ok">Dipterokap</span>' : '<span class="tag">Bukan dipterokap</span>'}</td>
+          <td>${pas[s.p] || s.p}</td><td class="nota">${esc((SI.names[s.s] || '').replace(/^JUMLAH\s+/, ''))}</td><td class="n">${used.get(s.k) || ''}</td>${adm ? `<td><button class="btn kecil" data-sp="${s.k}">Edit</button></td>` : ''}</tr>`).join('')}
         </tbody></table></div></div>`;
     $('#spCari').addEventListener('input', e => { st.spCari = e.target.value; const pos = e.target.selectionStart; VIEWS.spesies(); const i = $('#spCari'); i.focus(); i.setSelectionRange(pos, pos); });
     $('#spKump').onchange = e => { st.spKump = e.target.value; VIEWS.spesies(); };
+    const ab = $('#bAdminBuka'); if (ab) ab.onclick = async () => { if (await bukaAdmin()) VIEWS.spesies(); };
+    const ak = $('#bAdminKunci'); if (ak) ak.onclick = () => { sessionStorage.removeItem(SS_ADMIN); VIEWS.spesies(); toast('Senarai spesies dikunci semula.'); };
+    if (!adm) return;
     $$('[data-sp]', VIEW).forEach(b => b.onclick = () => editSpecies(+b.dataset.sp));
     $('#bSpBaru').onclick = () => editSpecies(null);
     $$('[data-rs]', VIEW).forEach(c => c.onchange = () => {
+      if (!isAdmin()) { VIEWS.spesies(); return; }
       const set = new Set(PF.rsSet(proj)); const k = +c.dataset.rs;
       if (c.checked) set.add(k); else set.delete(k);
       proj.rsKod = [...set].sort((a, b) => a - b); touch(true); toast(`Kod ${k} ${c.checked ? 'ditanda' : 'tidak lagi ditanda'} sebagai jenis RS.`);
@@ -1073,7 +1103,8 @@
     const rs = $('#bSpReset'); if (rs) rs.onclick = async () => { if (await confirmBox('Pulih senarai asal', 'Buang semua perubahan senarai spesies untuk projek ini?')) { proj.customSpecies = null; proj.customNames = null; rebuildSI(); touch(true); VIEWS.spesies(); } };
   };
   async function editSpecies(code) {
-    const s = code ? SI.byCode.get(code) : { k: '', g: 5, d: 11, j: 15, p: 12, n: 0, s: 0, t: 0 };
+    if (!isAdmin()) { VIEWS.spesies(); return; }
+    const s =code ? SI.byCode.get(code) : { k: '', g: 5, d: 11, j: 15, p: 12, n: 0, s: 0, t: 0 };
     const r = await modal(code ? `Edit spesies ${code}` : 'Spesies baharu', `
       <div class="grid g2" style="gap:10px">
         <div><label class="f">Kod spesies (1-9999)</label><input type="number" name="k" value="${s.k}" ${code ? 'disabled' : ''}></div>
@@ -1125,15 +1156,23 @@
           <tr><td>Pokok status 3 >30-45 cm + setara >45 cm</td><td class="n">${P.status3} pokok/ha</td></tr></tbody></table></div></div>`;
       return;
     }
-    // Paparan sahaja: semua nilai telah disahkan dan dikunci (tidak boleh diubah oleh pengguna)
-    const s = S();
-    const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" value="${s[k]}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
-    const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" value="${esc(JSON.stringify(s[k]))}" readonly tabindex="-1" class="kunci">${note ? `<div class="nota">${note}</div>` : ''}</div>`;
+    // Nilai dikunci untuk pengguna biasa; admin boleh mengubahnya bagi projek ini (disimpan dalam proj.settings.nilai)
+    const s = S(), adm = isAdmin();
+    const ubahSuai = !!(proj.settings && proj.settings.nilai && Object.keys(proj.settings.nilai).length);
+    const kunciAttr = adm ? 'step="any"' : 'readonly tabindex="-1" class="kunci"';
+    const n = (k, lbl, step, note) => `<div class="medan"><label class="f">${lbl}</label><input type="number" data-k="${k}" value="${s[k]}" ${kunciAttr}>${note ? `<div class="nota">${note}</div>` : ''}</div>`;
+    const arr = (k, lbl, note) => `<div class="medan"><label class="f">${lbl}</label><input type="text" data-ka="${k}" value="${esc(JSON.stringify(s[k]))}" ${adm ? '' : 'readonly tabindex="-1" class="kunci"'}>${note ? `<div class="nota">${note}</div>` : ''}</div>`;
+    const KT = ['kelas:0', 'kelas:1', 'luasKelas', 'faktorBilBersih', 'faktorIsipaduBersih', 'setara', 'balakLalai'];
     VIEW.innerHTML = `<h1>Tetapan Pengiraan</h1>
-      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F: petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha. <b>Nilai dikunci dan tidak boleh diubah.</b></div>
+      <p class="sub">${ubahSuai ? '<span class="tag amaran">Tetapan telah diubah suai untuk projek ini</span>' : '<span class="tag ok">Nilai lalai</span>'}</p>
+      <div class="makluman info">Nilai lalai diambil daripada fail sokongan program PRE-F dan disahkan dengan saiz petak dalam Manual Pre-F: petak utama 50 m × 20 m = 0.1 ha, petak kedua 25 m × 20 m = 0.05 ha, petak ketiga 10 m × 10 m = 0.01 ha, petak keempat 5 m × 5 m = 0.0025 ha, petak kelima 2 m × 2 m = 0.0004 ha.
+        ${adm ? '<b>Mod admin: perubahan hanya untuk projek ini dan disimpan dalam fail projek.</b>' : '<b>Nilai dikunci. Hanya admin boleh mengubah tetapan pengiraan.</b>'}</div>
+      <div class="baris-btn" style="margin:0 0 14px">${adm
+        ? `<button class="btn utama" id="bTetSimpan">Simpan tetapan</button>${ubahSuai ? '<button class="btn bahaya" id="bTetPulih">Pulih nilai lalai</button>' : ''}<button class="btn" id="bAdminKunci">Kunci semula</button>`
+        : '<button class="btn" id="bAdminBuka">Buka kunci (admin)</button>'}</div>
       <div class="kad"><h2>Kelas diameter (Jadual 1 - 4)</h2>
         <div style="overflow-x:auto"><table class="t" id="tbKelas"><thead><tr><th>#</th><th>Had bawah (cm)</th><th>Had atas (cm)</th><th>Luas petak (ha)</th><th>Faktor bil. bersih</th><th>Faktor isipadu bersih</th><th>Pemberat setara</th><th>Bil. balak lalai</th></tr></thead><tbody>
-        ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" value="${v}" readonly tabindex="-1" class="kunci" style="width:90px"></td>`).join('')}</tr>`).join('')}
+        ${s.kelas.map((c, i) => `<tr><td>${i + 1}</td>${[c[0], c[1], s.luasKelas[i], s.faktorBilBersih[i], s.faktorIsipaduBersih[i], +s.setara[i].toFixed(4), s.balakLalai[i]].map((v, j) => `<td><input type="number" data-kt="${KT[j]}" data-i="${i}" value="${v}" ${kunciAttr} style="width:90px"></td>`).join('')}</tr>`).join('')}
         </tbody></table></div>
         <p class="nota">Pemberat setara: bilangan pokok bersih dalam kelas didarab pemberat untuk mendapat "pokok setara +30-45 cm" dalam dirian tinggal (15-30 cm = 1/3, 30-45 cm = 1, ≥45 cm = 2; disahkan dengan output asal). Bil. balak lalai digunakan apabila bilangan balak tidak direkod.</p></div>
       <div class="grid g2">
@@ -1143,7 +1182,7 @@
           ${n('batasDirianTinggal', 'Diameter minimum dirian tinggal Jadual 3 (cm)', 1)}
           <div class="grid g2" style="gap:10px">${n('hadDamarMaks', 'Had damar tertinggi (cm)', 5)}${n('hadDamarMin', 'Had damar terendah (cm)', 5)}${n('hadBukanMin', 'Had bukan damar terendah (cm)', 5)}${n('bezaMin', 'Beza minimum damar - bukan damar (cm)', 5)}</div>
           ${n('langkah', 'Langkah opsyen (cm)', 1)}
-          <label><input type="checkbox" ${s.bundarSerasi ? 'checked' : ''} disabled> Pembundaran serasi program asal (nilai kumulatif dibundarkan 2 t.p. sebelum Jadual 3 & 4)</label>
+          <label><input type="checkbox" id="kBundar" ${s.bundarSerasi ? 'checked' : ''} ${adm ? '' : 'disabled'}> Pembundaran serasi program asal (nilai kumulatif dibundarkan 2 t.p. sebelum Jadual 3 & 4)</label>
         </div>
         <div class="kad"><h2>Jadual 5 - 12</h2>
           ${arr('kelasPokokPepanjat', 'Kelas diameter pokok - pepanjat [[bawah,atas],…]')}
@@ -1157,6 +1196,40 @@
           ${arr('luasSubur', 'Luas petak kesuburan (ha) bagi setiap kelas', '5-15 cm: petak ketiga 10 m × 10 m; 15-30 cm: petak kedua (subpetak A) 25 m × 20 m.')}
           ${arr('luasAnakBenih', 'Luas petak anak pokok / anak benih (ha) [1.5m-5cm, 15cm-1.5m]', 'Anak pokok (>1.5 m tinggi - 5 cm): petak keempat 5 m × 5 m; anak benih (15 cm - 1.5 m tinggi): petak kelima 2 m × 2 m.')}
         </div></div>`;
+    const ab = $('#bAdminBuka'); if (ab) ab.onclick = async () => { if (await bukaAdmin()) VIEWS.tetapan(); };
+    const ak = $('#bAdminKunci'); if (ak) ak.onclick = () => { sessionStorage.removeItem(SS_ADMIN); VIEWS.tetapan(); toast('Tetapan pengiraan dikunci semula.'); };
+    if (!adm) return;
+    const bp = $('#bTetPulih'); if (bp) bp.onclick = async () => {
+      if (!isAdmin()) { VIEWS.tetapan(); return; }
+      if (!(await confirmBox('Pulih nilai lalai', 'Buang semua perubahan tetapan pengiraan untuk projek ini dan guna semula nilai lalai?'))) return;
+      delete proj.settings.nilai; touch(true); VIEWS.tetapan(); toast('Nilai lalai digunakan semula.');
+    };
+    $('#bTetSimpan').onclick = () => {
+      if (!isAdmin()) { VIEWS.tetapan(); return; }
+      const D = E.DEFAULT_SETTINGS, baru = JSON.parse(JSON.stringify(S())), salah = [];
+      $$('[data-k]', VIEW).forEach(i => { const v = parseFloat(i.value); if (!isFinite(v)) salah.push(i.closest('.medan').querySelector('label').textContent); else baru[i.dataset.k] = v; });
+      $$('[data-kt]', VIEW).forEach(i => {
+        const v = parseFloat(i.value), r = +i.dataset.i, [k, j] = i.dataset.kt.split(':');
+        if (!isFinite(v)) { salah.push(`Kelas diameter baris ${r + 1}`); return; }
+        if (j !== undefined) baru[k][r][+j] = v;
+        else if (k === 'setara' && Math.abs(v - (+S().setara[r].toFixed(4))) < 1e-9) { /* kekal nilai tepat (cth. 1/3) */ }
+        else baru[k][r] = v;
+      });
+      $$('[data-ka]', VIEW).forEach(i => {
+        const k = i.dataset.ka; let v = null; try { v = JSON.parse(i.value); } catch (e) { }
+        if (!(Array.isArray(v) && JSON.stringify(v).replace(/[-\d.e]+/g, 0) === JSON.stringify(D[k]).replace(/[-\d.e]+/g, 0))) salah.push(i.closest('.medan').querySelector('label').textContent + ` (format mesti seperti ${JSON.stringify(D[k])})`);
+        else baru[k] = v;
+      });
+      baru.bundarSerasi = $('#kBundar').checked;
+      if (baru.kelas.some(c => !(c[0] < c[1])) || baru.kelas.some((c, i) => i && c[0] < baru.kelas[i - 1][1])) salah.push('Kelas diameter: had bawah mesti kurang daripada had atas dan kelas mesti tersusun menaik');
+      if (salah.length) { modal('Tetapan tidak disimpan', `<p>Sila betulkan:</p><ul>${salah.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); return; }
+      const nilai = {};
+      E.KUNCI_UBAH.forEach(k => { if (JSON.stringify(baru[k]) !== JSON.stringify(D[k])) nilai[k] = baru[k]; });
+      const sett = proj.settings ? proj.settings : (proj.settings = {});
+      if (Object.keys(nilai).length) sett.nilai = nilai; else delete sett.nilai;
+      touch(true); VIEWS.tetapan();
+      toast(Object.keys(nilai).length ? `Tetapan disimpan untuk projek ini (${Object.keys(nilai).length} perkara berbeza daripada nilai lalai).` : 'Semua nilai sama dengan nilai lalai.');
+    };
   };
 
   /* =============================== BANTUAN ============================= */
@@ -1178,7 +1251,7 @@
         <li><b>Unggul:</b> 1 = D (bebas dan unggul); 2 = C1 (seunggul dengan pokok berbatang baik); 3 = C2 (seunggul dengan pokok berbatang buruk/cacat); 4 = S1 (dinaungi pokok berbatang baik); 5 = S2 (dinaungi pokok berbatang buruk/cacat).</li>
         <li><b>Pepanjat:</b> bilangan pepanjat pada pokok CT dan PCT >15 cm (0 = tiada, 9 = 9 atau lebih).</li>
         <li><b>Kesuburan (KSN):</b> 1 = rupa batang baik dan subur; 2 = rupa batang baik tetapi tidak subur; 3 = rosak, reput, patah.</li>
-        <li><b>Jenis RS:</b> Boleh diubah bagi setiap projek di Senarai Spesies.</li></ul>
+        <li><b>Jenis RS:</b> Boleh diubah oleh admin bagi setiap projek di Senarai Spesies.</li></ul>
       <h2>3. Laporan Format 1 - 4</h2>
       <ul>${PF.FORMAT.map(j => `<li>${esc(j.nama)}</li>`).join('')}</ul>
       <h2>4. Penentuan rawatan silvikultur</h2>

@@ -742,7 +742,7 @@
   /* ============================== LAPORAN ============================== */
   function filterControls(prefix) {
     const f = st.lap.filter;
-    return `<div><label class="f">Pilih data (SELDAT)</label><select id="${prefix}Mode">
+    return `<div><label class="f">Pilih data</label><select id="${prefix}Mode">
         <option value="semua" ${f.mode === 'semua' ? 'selected' : ''}>Semua petak</option>
         <option value="garisan" ${f.mode === 'garisan' ? 'selected' : ''}>Julat garisan</option>
         <option value="garisanPetak" ${f.mode === 'garisanPetak' ? 'selected' : ''}>Julat garisan & petak</option>

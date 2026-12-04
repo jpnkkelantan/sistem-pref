@@ -1205,9 +1205,9 @@
       <h2>4. Formula pengiraan</h2>
       <ul><li>Luas pangkal (m²) = π × D² / 40 000 (D dalam cm).</li>
         <li>Isipadu (m³) = luas pangkal × (bil. balak × panjang balak) × faktor bentuk; lalai 5.0 m × 0.65.</li>
-        <li>Nilai sehektar = jumlah dalam kelas ÷ (faktor × luas petak kelas). Faktor = bilangan petak inventori (dikira automatik).</li>
-        <li>Bil. bersih & isipadu bersih = nilai kasar × faktor bersih kelas (FPRF01).</li>
-        <li>Pokok setara (+30-45 cm) dalam dirian tinggal = Σ bil. bersih kelas × pemberat (15-30 cm: 1/3; 30-45 cm: 1; ≥45 cm: 2).</li>
+        <li>Nilai sehektar = jumlah dalam julat diameter ÷ (faktor × luas petak julat diameter tersebut). Faktor = bilangan petak inventori (dikira automatik).</li>
+        <li>Bil. bersih & isipadu bersih = nilai kasar × faktor bersih julat diameter (FPRF01).</li>
+        <li>Pokok setara (+30-45 cm) dalam dirian tinggal = Σ bil. bersih setiap julat diameter × pemberat (15-30 cm: 1/3; 30-45 cm: 1; ≥45 cm: 2).</li>
         <li>Opsyen had tebangan: setiap gabungan had damar (+90 hingga +50) dan bukan damar (sekurang-kurangnya 5 cm lebih rendah, minimum +45).</li></ul>
       <h2>5. Kad banci (Excel)</h2>
       <p>Kad Inventori Pre-F yang ditaip dalam Excel boleh dipilih terus semasa mencipta <b>+ Projek baharu</b>. Untuk menambah kad yang tiba kemudian atau kad yang telah dibetulkan, klik <b>Import Kad Banci</b> di halaman Kemasukan Data. Pokok sub-petak B tidak dikira dalam Jadual 1 - 4. ${TEMPLAT_PREF}.</p>

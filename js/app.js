@@ -938,18 +938,35 @@
     if (!res.n) { VIEW.innerHTML = '<h1>Penentuan Rawatan Silvikultur</h1><div class="kad kosong">Tiada data untuk diproses.</div>'; return; }
     const it = PF.interpret(res);
     const warna = /^Tiada rawatan/.test(it.rawatan) ? 'ok' : (/mengaya/i.test(it.rawatan) ? 'ralat' : 'amaran');
-    VIEW.innerHTML = `${sepandukData()}<h1>Penentuan Rawatan Silvikultur</h1>
-      <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran dan Jadual A, B, C. ${res.n} petak inventori.</p>
-      <div class="kad keputusan-rawatan ${warna}"><div class="grid g2" style="gap:12px">
-        <div><div class="l">Kaedah rawatan</div><div class="n">${esc(it.rawatan)}</div></div>
-        <div><div class="l">Status kompartmen</div><div class="n">${esc(it.status)}</div></div></div>
-        <div class="nota" style="margin-top:8px">Ditentukan oleh Jadual ${it.jadual}, kategori ${esc(it.kategori)}.</div></div>
+    const pct = l => l.unit === '%' ? '%' : '';
+    const ikon = { ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', ralat: '<path d="M12 21V11"/><path d="M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 13c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/>',
+      amaran: '<path d="M14.5 4 20 9.5 9.5 20H4v-5.5L14.5 4z"/><path d="m12 6.5 5.5 5.5"/>' }[warna];
+    // Laluan keputusan: peringkat utama carta aliran (kelas kebesaran -> anak pokok -> anak benih) dan jadual penentu
+    const PERINGKAT = { '2': '>45 cm', '3(b)': '>30-45 cm', '4(b)': '>15-30 cm', '5(b)': '>5-15 cm', '6(b)': 'Anak pokok RS', '7(b)': 'Anak benih RS' };
+    const laluan = it.langkah.filter(l => PERINGKAT[l.no]).map(l => `<li><span class="rw-titik ${l.lulus ? 'lulus' : 'gagal'}">${l.lulus ? '✓' : '✕'}</span><span>${PERINGKAT[l.no]}</span><span class="ket">${f2(l.nilai)}${pct(l)} / ${l.piawai}${pct(l)}</span></li>`).join('')
+      + `<li class="akhir"><span class="rw-titik akhir">→</span><span>Jadual ${it.jadual} - ${esc(it.rawatan)}</span><span></span></li>`;
+    const langkah = it.langkah.map((l, i) => {
+      const maks = Math.max(l.piawai * 1.5, l.nilai) || 1, isi = Math.min(100, l.nilai / maks * 100), had = l.piawai / maks * 100;
+      return `<div class="rw-langkah ${l.lulus ? 'ya' : 'tidak'}"><div class="rw-no">${i + 1}</div>
+        <div class="rw-teks"><span class="lbl">LANGKAH ${esc(l.no)}</span><b>${esc(l.teks)}</b><span class="src">${esc(l.rujuk)}</span></div>
+        <div class="rw-ukur"><div class="baris"><b>${f2(l.nilai)}${pct(l)}</b><span>syarat ${l.op} ${l.piawai}${l.unit === '%' ? '%' : ' pokok/ha'}</span></div>
+          <div class="rw-bar"><div class="isi" style="width:${isi.toFixed(1)}%"></div><div class="had" style="left:${had.toFixed(1)}%" title="Had piawai"></div></div></div>
+        <div class="rw-pil">${l.lulus ? '✓ Memenuhi' : '✕ Tidak memenuhi'}</div></div>`;
+    }).join('');
+    VIEW.innerHTML = `${sepandukData()}<div class="rw-kepala"><div><h1>Penentuan Rawatan Silvikultur</h1>
+        <p class="sub">Interpretasi keputusan Inventori Hutan Selepas Tebangan mengikut carta aliran dan Jadual A, B, C.</p></div>
+        <div class="rw-meta"><span class="rw-cip"><b>${res.n}</b> petak inventori</span><span class="rw-cip">Jadual <b>${it.jadual}</b></span></div></div>
+      <div class="rw-keputusan ${warna}">
+        <div class="rw-kiri"><div class="rw-overline">Keputusan</div>
+          <div class="rw-rawatan"><div class="rw-ikon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ikon}</svg></div>
+            <div><div class="rw-overline" style="letter-spacing:.5px">Kaedah rawatan</div><div class="n">${esc(it.rawatan)}</div></div></div>
+          <span class="rw-status"><i></i>Status kompartmen: ${esc(it.status)}</span>
+          <div class="rw-nota">Ditentukan oleh <b>Jadual ${it.jadual}</b> · kategori ${esc(it.kategori)}</div></div>
+        <div class="rw-kanan"><div class="rw-overline">Laluan keputusan</div><ul class="rw-laluan">${laluan}</ul></div></div>
       <div class="kad"><h2>Langkah interpretasi</h2>
-        <div class="langkah-rawatan">${it.langkah.map(l => `<div class="langkah ${l.lulus ? 'ya' : 'tidak'}">
-          <div class="no">LANGKAH ${esc(l.no)}</div><div class="teks">${esc(l.teks)}<div class="nota">${esc(l.rujuk)}</div></div>
-          <div class="nilai"><b>${f2(l.nilai)}${l.unit === '%' ? '%' : ''}</b><div class="nota">syarat ${l.op} ${l.piawai}${l.unit === '%' ? '%' : ' pokok/ha'}</div></div>
-          <div class="tanda">${l.lulus ? '✓' : '✗'}</div></div>`).join('')}</div>
-        <p class="nota">Proses bermula dengan kelas kebesaran terbesar (>45 cm). Jika stok tidak mencukupi, kelas yang lebih kecil dinilai bersama stok setara kelas di atasnya (×2, ×3, ×4) sehingga keputusan diperoleh.</p></div>
+        <p class="nota" style="margin:0 0 8px">Nilai sebenar berbanding syarat piawai. Garisan menegak pada bar = had piawai.</p>
+        <div>${langkah}</div>
+        <p class="rw-kaki">Proses bermula dengan kelas kebesaran terbesar (>45 cm). Jika stok tidak mencukupi, kelas yang lebih kecil dinilai bersama stok setara kelas di atasnya (×2, ×3, ×4) sehingga keputusan diperoleh.</p></div>
       <div class="grid g2">
         <div class="kad"><h2>Piawai kecukupan stok</h2><table class="t"><thead><tr><th>Kategori</th><th>Kelas kebesaran</th><th>Kualiti dikehendaki</th><th class="n">Kandungan minimum</th></tr></thead><tbody>
           <tr><td>Pokok besar</td><td>>45 cm</td><td>Status 1</td><td class="n">25 pokok/ha</td></tr>

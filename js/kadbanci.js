@@ -161,10 +161,78 @@
     return kad;
   }
 
-  async function bacaFail(file) {
-    const sheets = await readXlsx(await file.arrayBuffer());
+  /* ------------- Kad Inventori Hutan Selepas Tebangan (Post-F) ------------- */
+  // Susun atur templat templat/Kad_Inventori_Post-F.xlsx (dijana oleh skrip gen_kad_postf.js):
+  // kotak maklumat petak n (1-26) berada di lajur ke-2n pada baris (TAHUN + 2); pokok bermula 7 baris
+  // selepas TAHUN (13 baris A-M), petak ketiga/anak benih 23 baris selepas TAHUN.
+  const kolum = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const jl = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => kolum(a + i)); // julat lajur (nombor) -> nama lajur
+  // Diameter dalam beberapa kotak: kotak terakhir ialah perpuluhan (0-4-5-6 = 45.6). Nilai penuh dalam satu kotak dibaca terus.
+  function diameterPF(cells, cols, row) {
+    const v = cols.map(c => bersih(cells[c + row]));
+    const isi = v.filter(Boolean);
+    if (!isi.length) return 0;
+    let n;
+    if (isi.length === 1) n = parseFloat(isi[0].replace(/,/g, '.').replace(/[^\d.]/g, ''));
+    else { const ent = v.slice(0, -1).join('').replace(/\D/g, ''), dec = v[v.length - 1].replace(/\D/g, '').slice(0, 1); n = parseFloat((ent || '0') + '.' + (dec || '0')); }
+    return isFinite(n) ? Math.round(n * 10) / 10 : 0;
+  }
+  const PF_SEKSYEN = [
+    { kod: jl(2, 5), nama: 'F', d: jl(10, 13), lain: jl(14, 19), min: 45, max: Infinity, label: '>45 cm (ruangan 27-40)' },
+    { kod: jl(20, 23), nama: 'X', d: jl(28, 30), lain: jl(31, 36), min: 30, max: 45, label: '>30-45 cm (ruangan 41-53)' },
+    { kod: jl(37, 40), nama: 'AO', d: jl(45, 47), lain: jl(48, 53), min: 15, max: 30, label: '>15-30 cm (ruangan 54-66)' }];
+  function bacaKadPF(cells, namaFail, namaLembaran) {
     const kad = [];
-    sheets.forEach(s => bacaKad(s.cells, file.name, sheets.length > 1 ? s.name : '').forEach(k => kad.push(k)));
+    const anchor = cari(cells, /^\s*TAHUN\s*$/i).filter(x => x.col === 'B');
+    anchor.forEach((a, idx) => {
+      const rH = a.row + 2, nextA = anchor[idx + 1] ? anchor[idx + 1].row : Infinity, amaran = [];
+      const sumber = `${namaFail}${namaLembaran ? ' / ' + namaLembaran : ''}${anchor.length > 1 ? ' (kad ' + (idx + 1) + ')' : ''}`;
+      const K = (...kotak) => digit(cells, kotak.map(n => kolum(2 * n)), rH, kotak.length); // kotak 1-26
+      const pl = {
+        g: nombor(K(9, 10)), p: nombor(K(11, 12)),
+        kod: K(1) + K(2, 3).padStart(2, '0') + K(4, 5).padStart(2, '0') + K(6, 7, 8).padStart(3, '0'),
+        info: [[13, 14], [15], [16], [17, 18], [19], [20]].map(k => K(...k).padStart(k.length, ' ')).join(''),
+        bertam: nombor(K(21)), bulr: nombor(K(22)), palma: nombor(K(23)), resam: nombor(K(24)), halia: nombor(K(25)), pisang: nombor(K(26)),
+        abList: [], pokok: [], nota: '', sumber
+      };
+      if (!pl.g || !pl.p) amaran.push(`${sumber}: nombor garisan/petak tidak lengkap (garisan ${pl.g || '-'}, petak ${pl.p || '-'}).`);
+      const komp = nombor(K(6, 7, 8));
+      const huruf = r => /^[A-Z]$/.test(teks(cells, 'A' + r));
+      const semakKelas = (d, min, max, label, r) => { if (d && !(d > min && d <= max)) amaran.push(`${sumber} baris ${r}: diameter ${d} cm tidak dalam kelas ${label}.`); };
+      // Pokok >45, >30-45, >15-30 cm
+      for (let r = a.row + 7; r < Math.min(a.row + 20, nextA) && huruf(r); r++) {
+        PF_SEKSYEN.forEach(s => {
+          const sp = nombor(digit(cells, s.kod, r, 4)), d = diameterPF(cells, s.d, r), nama = teks(cells, s.nama + r);
+          const [balak, kual, st, sl, un, pj] = s.lain.map(c => nombor(teks(cells, c + r)));
+          if (!sp && !d && !balak && !kual && !st && !sl && !un && !pj) { if (nama) amaran.push(`${sumber} baris ${r}: nama "${nama}" tanpa kod & diameter - diabaikan.`); return; }
+          if (!sp) amaran.push(`${sumber} baris ${r}: kod spesies kosong${nama ? ` (nama: ${nama})` : ''}.`);
+          semakKelas(d, s.min, s.max, s.label, r);
+          const t = { sp, d, balak, kual, st, sl, un, pj, sb: 0 }; if (nama) t.nama = nama;
+          pl.pokok.push(t);
+        });
+      }
+      // Petak ketiga >5-15 cm dan anak pokok / anak benih
+      for (let r = a.row + 23; r < Math.min(a.row + 36, nextA) && huruf(r); r++) {
+        const sp = nombor(digit(cells, jl(2, 5), r, 4)), d = diameterPF(cells, jl(15, 17), r), sb = nombor(teks(cells, 'R' + r)), nama = teks(cells, 'F' + r);
+        if (sp || d || sb) {
+          if (!sp) amaran.push(`${sumber} baris ${r}: kod spesies kosong${nama ? ` (nama: ${nama})` : ''}.`);
+          semakKelas(d, 5, 15, '>5-15 cm (ruangan 67-74)', r);
+          const t = { sp, d, balak: 0, kual: 0, st: 0, sl: 0, un: 0, pj: 0, sb }; if (nama) t.nama = nama;
+          pl.pokok.push(t);
+        } else if (nama) amaran.push(`${sumber} baris ${r}: nama "${nama}" tanpa kod & diameter - diabaikan.`);
+        const spA = nombor(digit(cells, jl(19, 22), r, 4)), nA = nombor(digit(cells, ['AF', 'AG'], r, 2)), nB = nombor(digit(cells, ['AH', 'AI'], r, 2)), namaA = teks(cells, 'W' + r);
+        if (spA || nA || nB) { pl.abList.push(namaA ? { sp: spA, a: nA, b: nB, nama: namaA } : { sp: spA, a: nA, b: nB }); if (!spA) amaran.push(`${sumber} baris ${r}: anak pokok/benih tanpa kod spesies${namaA ? ` (nama: ${namaA})` : ''}.`); }
+      }
+      const isian = n => lepasKolon(teks(cells, kolum(n) + (a.row - 4)) || '');
+      kad.push({ plot: pl, amaran, komp, ketuaPasukan: teks(cells, kolum(32) + (a.row - 4)), tarikh: tarikhISO(isian(44)), postf: true });
+    });
+    return kad;
+  }
+
+  async function bacaFail(file, jenis) {
+    const sheets = await readXlsx(await file.arrayBuffer());
+    const kad = [], baca = jenis === 'postf' ? bacaKadPF : bacaKad;
+    sheets.forEach(s => baca(s.cells, file.name, sheets.length > 1 ? s.name : '').forEach(k => kad.push(k)));
     return kad;
   }
 
@@ -177,6 +245,8 @@
       if (!peta.has(key)) { peta.set(key, k.plot); plots.push(k.plot); return; }
       const p = peta.get(key);
       p.pokok.push(...k.plot.pokok); p.abList.push(...k.plot.abList);
+      // Post-F: kad sambungan mengulang maklumat petak, jadi ambil nilai terbesar (bukan dijumlah)
+      if (k.postf) { ['bertam', 'bulr', 'palma', 'resam', 'halia', 'pisang'].forEach(f => p[f] = Math.max(p[f] || 0, k.plot[f] || 0)); return; }
       p.bertam += k.plot.bertam; p.palma += k.plot.palma; p.resam = Math.max(p.resam, k.plot.resam);
       k.plot.rotan.forEach((v, i) => p.rotan[i] += v); k.plot.buluh.forEach((v, i) => p.buluh[i] += v);
     });

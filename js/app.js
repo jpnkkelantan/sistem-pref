@@ -266,7 +266,7 @@
       <div class="kad"><h2>Aliran kerja</h2>
         ${isPF() ? `<ol style="margin:0;padding-left:20px;line-height:1.9">
           <li><b>Maklumat Kawasan</b> - isi tajuk laporan (Jabatan, Kompartmen, Hutan Simpan, Daerah) dan keluasan.</li>
-          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak (Lampiran 18.2 / 18.3).</li>
+          <li><b>Kemasukan Data</b> - masukkan Kad Inventori Hutan Selepas Tebangan mengikut garisan & petak (Lampiran 18.2 / 18.3), atau klik <b>Import Kad Banci</b> untuk kad Excel (${TEMPLAT_PF}).</li>
           <li><b>Semakan Data</b> - betulkan ralat kod spesies, diameter, status, unggul, kesuburan dan urutan garisan/petak.</li>
           <li><b>Laporan Format 1 - 4</b> - jana Format 1A - 4D, cetak / simpan PDF, atau eksport ke Excel.</li>
           <li><b>Rawatan Silvikultur</b> - interpretasi keputusan mengikut carta aliran Lampiran 18.15 dan Jadual A, B, C (Lampiran 18.16).</li>
@@ -352,6 +352,7 @@
     daerah: `<label class="f">${labelD}</label><select data-sel="daerah" name="daerah">${daerahOptions(h.daerah)}</select>`
   });
 
+  const TEMPLAT_PF = '<a href="templat/Kad_Inventori_Post-F.xlsx" download>Muat turun templat kad Excel Post-F</a>';
   async function newProjectDialog() {
     const F = hskFieldsHTML({ hsk: '', daerah: '' }, 'Hutan Simpan Kekal', 'Daerah / Jajahan');
     const pr = modal('Projek baharu', `
@@ -360,8 +361,8 @@
       <div class="medan">${F.hsk}</div>
       <div class="medan"><label class="f">Kompartmen</label><input type="text" name="kompatmen" placeholder="cth. KOMPARTMEN 64"></div>
       <div class="medan"><label class="f">Keluasan (ha)</label><input type="number" step="0.01" name="keluasan"></div>
-      ${isPF() ? '' : `<div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
-        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).</div></div>`}`,
+      <div class="medan"><label class="f">Kad banci Excel (pilihan) - garisan, petak & pokok diisi automatik</label>
+        <input type="file" id="kadBaru" accept=".xlsx" multiple><div class="nota">${isPF() ? `Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Hutan Selepas Tebangan). ${TEMPLAT_PF}` : 'Boleh pilih beberapa fail .xlsx sekali gus (Kad Inventori Pre-F, Lampiran 4).'}</div></div>`,
       [{ id: 'batal', label: 'Batal' }, { id: 'ok', label: 'Cipta', cls: 'utama' }]);
     bindHskDaerah($('.modal'), () => {});
     // Huruf besar automatik semasa menaip (seperti Maklumat Kawasan)
@@ -407,10 +408,10 @@
     if (!files || !files.length) return;
     const semua = [], gagal = [];
     for (const f of files) {
-      try { (await window.PrefKadBanci.bacaFail(f)).forEach(k => semua.push(k)); }
+      try { (await window.PrefKadBanci.bacaFail(f, isPF() ? 'postf' : 'pref')).forEach(k => semua.push(k)); }
       catch (e) { gagal.push(`${f.name}: ${e.message || e}`); }
     }
-    if (!semua.length) { toast(gagal[0] || 'Tiada kad Pre-F dijumpai dalam fail ini.', true); return; }
+    if (!semua.length) { toast(gagal[0] || (isPF() ? 'Tiada Kad Inventori Hutan Selepas Tebangan dijumpai dalam fail ini (guna templat kad Excel Post-F).' : 'Tiada kad Pre-F dijumpai dalam fail ini.'), true); return; }
     const res = window.PrefKadBanci.gabung(semua);
     const nPokok = res.plots.reduce((s, p) => s + p.pokok.length, 0), nAb = res.plots.reduce((s, p) => s + p.abList.length, 0);
     const amaran = gagal.concat(res.amaran);
@@ -419,7 +420,7 @@
     if (mode === 'tambah' && sudahAda.length) mode = 'kemaskini';
     if (!senyap) {
       const ok = await modal(cipta ? 'Projek baharu - semak kad banci' : 'Import Kad Banci', `
-        <p><b>${files.length}</b> fail, <b>${res.kad}</b> kad: <b>${res.plots.length}</b> petak, <b>${nPokok}</b> pokok, <b>${nAb}</b> rekod anak benih.</p>
+        <p><b>${files.length}</b> fail, <b>${res.kad}</b> kad: <b>${res.plots.length}</b> petak, <b>${nPokok}</b> pokok, <b>${nAb}</b> rekod anak ${isPF() ? 'pokok/benih' : 'benih'}.</p>
         <div class="nota" style="margin-bottom:8px">${res.plots.map(p => `Garisan ${p.g} Petak ${p.p} (${p.pokok.length} pokok)`).slice(0, 8).join(' · ')}${res.plots.length > 8 ? ' …' : ''}</div>
         ${amaran.length ? `<div class="makluman amaran">${amaran.slice(0, 6).map(esc).join('<br>')}${amaran.length > 6 ? `<br>… dan ${amaran.length - 6} lagi` : ''}</div>` : ''}
         ${cipta ? '' : `<div class="medan"><label class="f">Tindakan</label><select name="mode">
@@ -437,7 +438,7 @@
     if (cipta) { cipta(); mode = 'tambah'; }
     const baru = res.plots.map(pl => Object.assign(E.emptyPlot(), pl, { pokok: pl.pokok.map(t => Object.assign(E.emptyTree(), t)) }));
     if (mode === 'baru' || !proj) {
-      const p = E.newProject(); p.header.jabatan = 'JABATAN PERHUTANAN NEGERI KELANTAN'; p.plots = baru; setProject(p);
+      const p = projekBaharu(); p.header.jabatan = 'JABATAN PERHUTANAN NEGERI KELANTAN'; p.plots = baru; setProject(p);
     } else if (mode === 'ganti') { proj.plots = baru; }
     else if (mode === 'kemaskini') {
       // ganti petak yang sama garisan/petak dengan data kad terkini; petak lain kekal
@@ -453,6 +454,7 @@
         const ada = proj.plots.find(x => x.g === n.g && x.p === n.p);
         if (!ada) { proj.plots.push(n); return; }
         ada.pokok = ada.pokok.filter(t => !E.isEmptyTree(t)).concat(n.pokok); ada.abList = (ada.abList || []).concat(n.abList);
+        if (isPF()) { ['bertam', 'bulr', 'palma', 'resam', 'halia', 'pisang'].forEach(k => ada[k] = Math.max(ada[k] || 0, n[k] || 0)); return; }
         ada.bertam += n.bertam; ada.palma += n.palma; ada.resam = Math.max(ada.resam, n.resam);
         n.rotan.forEach((v, i) => ada.rotan[i] += v); n.buluh.forEach((v, i) => ada.buluh[i] += v);
       });
@@ -577,7 +579,7 @@
         <span class="nota"><kbd>Enter</kbd> ruangan seterusnya · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> tambah pokok · <kbd>PgUp</kbd>/<kbd>PgDn</kbd> petak sebelum/seterusnya</span></div>
       <div class="editor"><div class="senarai-petak"><div class="atas">
           <input type="text" id="cariPetak" placeholder="Cari garisan (cth. 3)…" value="${esc(st.cariPetak)}">
-          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button>${isPF() ? '' : `<button class="btn kecil" id="bImportKadData" title="Tambah atau kemas kini kad banci Excel (.xlsx) dalam projek ini">${IKON('jadual')} Import Kad Banci</button>`}</div>
+          <div class="baris-btn"><button class="btn kecil utama" id="bTambahPetak">+ Petak</button><button class="btn kecil" id="bTambahGarisan">+ Garisan baharu</button><button class="btn kecil" id="bSusun" title="Susun mengikut garisan & petak">⇅ Susun</button><button class="btn kecil" id="bImportKadData" title="Tambah atau kemas kini kad banci Excel (.xlsx) dalam projek ini">${IKON('jadual')} Import Kad Banci</button></div>
         </div><div class="isi" id="senaraiPetak">${listHTML(errPlots)}</div></div>
         <div id="editorPetak">${proj.plots.length ? '' : `<div class="kad kosong">Belum ada petak. Klik <b>+ Petak</b> untuk mula${isPF() ? '.' : ', atau klik <b>Import Kad Banci</b>.'}</div>`}</div></div>
       <datalist id="dlSpesies">${SI.species.map(s => `<option value="${s.k}" label="${esc(SI.names[s.n] || '')}">`).join('')}</datalist>`;

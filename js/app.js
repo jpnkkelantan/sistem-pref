@@ -383,7 +383,7 @@
   });
 
   const TEMPLAT_PF = '<a href="templat/Kad_Inventori_Post-F.xlsx" download>Muat turun Kad Inventori</a>';
-  const TEMPLAT_PREF = '<a href="templat/Kad_Inventori_Pre-F.xlsx" download>Muat turun Kad Inventori</a>';
+  const TEMPLAT_PREF = '<a href="templat/Kad_Inventori_Pre-F.xlsx" download>Muat turun Kad Inventori Pre-F</a>';
   async function newProjectDialog() {
     const F = hskFieldsHTML({ hsk: '', daerah: '' }, 'Hutan Simpan Kekal', 'Daerah / Jajahan');
     const pr = modal('Projek baharu', `
